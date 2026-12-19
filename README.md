@@ -1,17 +1,28 @@
 # RoarinKnight
 
-An unofficial, original browser-based retro RPG boss-battle prototype.
+A browser-playable, original retro RPG boss-battle prototype.
 
-## Play locally
-Open `index.html` in a modern browser. No build tools or dependencies are required.
+## Play
+Open [index.html](./index.html) in a modern browser. It has no build step and no external dependencies.
 
 ## Controls
-- Arrow keys or WASD: move the heart during the enemy attack.
-- Mobile: use the on-screen directional buttons.
-- Choose FIGHT, ACT, ITEM, or MERCY during your turn.
+- Arrow keys or WASD: move during enemy attack phases.
+- Mobile: use the on-screen directional pad.
+- FIGHT: attack and build a little MERCY.
+- ACT: CHECK, ENCOURAGE, FEINT, or LISTEN.
+- ITEM: use one of two Small Tonics.
+- MERCY: attempt to end the encounter when the Warden's MERCY meter is full.
+- Settings: toggle simple synthesized sound effects.
 
-## Notes
-This prototype uses original CSS-drawn placeholder artwork and original battle logic. It does not include DELTARUNE artwork, sprites, music, or sound effects, and is not affiliated with or endorsed by Toby Fox or the DELTARUNE team.
+## Included
+- Responsive battle interface and title/disclaimer screen.
+- Five escalating original projectile patterns.
+- Turn-based action menu, HP, healing items, MERCY progression, victory and defeat states.
+- Original CSS-drawn placeholder knight artwork.
+- GitHub Pages workflow at `.github/workflows/pages.yml`.
+
+## Scope and credits
+This is an original fan-made prototype inspired by retro turn-based RPG battle conventions. It is **not** a frame-accurate DELTARUNE port and does not contain DELTARUNE sprites, music, sound recordings, or other game assets. It is not affiliated with or endorsed by Toby Fox or the DELTARUNE team. Replace or add only assets you have permission to use.
 
 ## GitHub Pages
-In repository Settings → Pages, select **Deploy from a branch**, choose **main** and **/(root)**, then save.
+In repository **Settings → Pages**, choose **GitHub Actions** as the build and deployment source. The included workflow deploys the repository root when changes are pushed to `main`.
