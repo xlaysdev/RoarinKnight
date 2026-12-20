@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roaring Knight Sprite Tester</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0b0b10; color: #ddd; font: 14px/1.4 system-ui, sans-serif;
+         display: flex; flex-direction: column; align-items: center; padding: 12px; gap: 10px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; }
+  select, button, input[type=number], textarea { background: #1b1b26; color: #ddd; border: 1px solid #3a3a4d;
+         border-radius: 4px; padding: 5px 9px; font: inherit; }
+  button { cursor: pointer; } button:hover { background: #26263a; }
+  #stage { background: #14141d; border: 1px solid #2a2a3a; image-rendering: pixelated; width: 640px; height: 400px; max-width: 100%; }
+  #info { font-family: ui-monospace, Consolas, monospace; color: #9fc; text-align: center; min-height: 3.2em; }
+  #status { color: #fc8; font-size: 12px; text-align: center; }
+  details { width: min(1100px, 100%); border: 1px solid #2a2a3a; border-radius: 6px; padding: 8px 12px; }
+  summary { cursor: pointer; color: #9bd; }
+  #sheetWrap { overflow: auto; max-height: 460px; border: 1px solid #2a2a3a; margin-top: 8px; background: #000; }
+  #sheet { image-rendering: pixelated; display: block; cursor: crosshair; }
+  textarea { width: 100%; height: 130px; font-family: ui-monospace, Consolas, monospace; font-size: 12px; margin-top: 6px; }
+  label { display: inline-flex; align-items: center; gap: 6px; }
+</style>
+</head>
+<body>
+
+<div class="bar">
+  <select id="anim"></select>
+  <button id="play">Pause</button>
+  <button id="step">Step frame ▸</button>
+  <label>FPS <input id="fps" type="range" min="1" max="60" value="12"> <span id="fpsVal">12</span></label>
+  <label><input id="anchorBottom" type="checkbox"> Anchor bottom</label>
+  <label>Load PNG <input id="file" type="file" accept="image/png,image/*"></label>
+</div>
+
+<canvas id="stage" width="640" height="400"></canvas>
+<div id="info"></div>
+<div id="status"></div>
+
+<details>
+  <summary>Frame editor (detect red boxes, pick frames, export FRAMES)</summary>
+  <div class="bar" style="justify-content:flex-start; margin-top:8px">
+    <button id="detect">Detect red boxes</button>
+    <label>Extra inset px (beyond border) <input id="inset" type="number" min="0" max="10" value="1" style="width:60px"></label>
+    <label>Zoom
+      <select id="zoom"><option value="0.25">25%</option><option value="0.5" selected>50%</option><option value="1">100%</option><option value="2">200%</option></select>
+    </label>
+    <button id="undoPick">Undo last frame</button>
+    <button id="clearPick">Clear this animation</button>
+    <button id="exportJson">Export FRAMES JSON</button>
+    <button id="applyJson">Apply JSON below</button>
+    <button id="resetAll">Reset saved edits</button>
+  </div>
+  <div id="editorNote" style="font-size:12px;color:#aaa;margin-top:6px">
+    Pick an animation in the dropdown, then click boxes on the sheet in playback order. Each click appends that box as the next frame.
+    Edits are saved in this browser (localStorage) and survive reloads.
+  </div>
+  <div id="sheetWrap"><canvas id="sheet" width="10" height="10"></canvas></div>
+  <textarea id="json" spellcheck="false" placeholder="FRAMES JSON appears here after Export; paste JSON and press Apply to load it."></textarea>
+</details>
+
+<script>
+// SPRITE SHEET: knight_sheet.png
+// ASSUMED SIZE: 2448 x 4210 px  <-- measured from the supplied sheet; verify it matches the console log on load
+// Frame coords in FRAMES come from automatic detection of the 1px pure-red (#FF0000) borders on that sheet,
+// cropped 2px in from the outer edge of each border. Animation sections follow the labels printed on the sheet.
+// Verify/adjust x,y,w,h for any animation that looks misaligned (see the Frame editor to re-pick frames).
+// Shard has no red box on the sheet, so it is empty.
+
+// ===== EDIT FRAME COORDS BELOW =====
+// Format: "Chapter prefix: Name": [ {x, y, w, h}, ... ]   (x,y = top-left pixel on the sheet, inside the red border)
+const FRAMES = {
+  "Ch3: Turning": [{x:17,y:182,w:67,h:80},{x:91,y:182,w:67,h:80},{x:165,y:182,w:67,h:80},{x:239,y:182,w:67,h:80},{x:313,y:182,w:67,h:80},{x:387,y:182,w:67,h:80},{x:461,y:182,w:67,h:80},{x:535,y:182,w:67,h:80},{x:609,y:182,w:67,h:80},{x:683,y:182,w:67,h:80}],
+  "Ch3: Droop": [{x:762,y:182,w:61,h:80},{x:830,y:182,w:61,h:80},{x:898,y:182,w:61,h:80},{x:966,y:182,w:61,h:80},{x:1039,y:182,w:61,h:80},{x:1107,y:182,w:61,h:80},{x:1175,y:182,w:61,h:80},{x:1243,y:182,w:61,h:80},{x:1311,y:182,w:61,h:80},{x:1379,y:182,w:61,h:80}],
+  "Ch3: Reach": [{x:1452,y:182,w:20,h:13},{x:1479,y:182,w:20,h:13},{x:1506,y:182,w:20,h:13},{x:1533,y:182,w:20,h:13},{x:1560,y:185,w:4,h:10},{x:1571,y:182,w:98,h:86}],
+  "Ch3: Idle No Sword": [{x:1676,y:183,w:98,h:85}],
+  "Ch3: Idle Sword": [{x:1786,y:183,w:98,h:85}],
+  "Ch3: Ball": [{x:17,y:293,w:98,h:86},{x:122,y:293,w:98,h:86},{x:227,y:293,w:98,h:86},{x:332,y:293,w:98,h:86},{x:437,y:293,w:98,h:86}],
+  "Ch3: Ball Transition": [{x:542,y:293,w:98,h:86},{x:647,y:293,w:98,h:86},{x:752,y:293,w:98,h:86},{x:857,y:293,w:98,h:86}],
+  "Ch3: Static": [{x:967,y:293,w:107,h:86},{x:1081,y:293,w:107,h:86},{x:1195,y:293,w:107,h:86}],
+  "Ch3: Roaring": [{x:1314,y:293,w:98,h:91},{x:1419,y:293,w:87,h:83},{x:1513,y:293,w:87,h:83}],
+  "Ch3: Sword Appear": [{x:1607,y:293,w:81,h:93},{x:1695,y:293,w:81,h:93},{x:1783,y:293,w:81,h:93}],
+  "Ch3: Sword": [{x:1871,y:293,w:6,h:61}],
+  "Ch3: Equipping Sword": [{x:17,y:412,w:120,h:125},{x:144,y:412,w:120,h:125},{x:271,y:412,w:120,h:125},{x:398,y:412,w:120,h:125},{x:525,y:412,w:120,h:125},{x:652,y:412,w:120,h:125},{x:779,y:412,w:120,h:125},{x:906,y:412,w:120,h:125},{x:1033,y:412,w:120,h:125},{x:1160,y:412,w:120,h:125},{x:1287,y:412,w:120,h:125},{x:1414,y:412,w:120,h:125},{x:1541,y:412,w:120,h:125},{x:1668,y:412,w:120,h:125},{x:1795,y:412,w:120,h:125},{x:1922,y:412,w:120,h:125},{x:2049,y:412,w:120,h:125},{x:2176,y:412,w:120,h:125},{x:2303,y:412,w:120,h:125}],
+  "Ch3: Point": [{x:17,y:572,w:98,h:86},{x:122,y:572,w:98,h:86},{x:227,y:572,w:98,h:86},{x:332,y:572,w:98,h:86},{x:437,y:572,w:98,h:86}],
+  "Ch3: Slash attack": [{x:547,y:572,w:115,h:113},{x:669,y:572,w:115,h:113},{x:791,y:572,w:115,h:113},{x:913,y:572,w:115,h:113},{x:1035,y:572,w:115,h:113}],
+  "Ch3: Flurry prep": [{x:1162,y:572,w:111,h:93}],
+  "Ch3: Flurry attack": [{x:1285,y:572,w:111,h:76},{x:1403,y:572,w:111,h:76},{x:1521,y:572,w:111,h:76}],
+  "Ch3: Flourish": [{x:17,y:715,w:69,h:80},{x:93,y:715,w:69,h:80},{x:169,y:715,w:69,h:80},{x:245,y:715,w:69,h:80},{x:321,y:715,w:69,h:80},{x:397,y:715,w:69,h:80},{x:473,y:715,w:69,h:80}],
+  "Ch3: Front roar": [{x:554,y:716,w:68,h:78},{x:629,y:716,w:68,h:78}],
+  "Ch3: Front slash": [{x:705,y:716,w:131,h:139},{x:843,y:716,w:131,h:139},{x:981,y:716,w:131,h:139},{x:1119,y:716,w:131,h:139},{x:1257,y:716,w:131,h:139},{x:1395,y:716,w:131,h:139}],
+  "Ch3: Front filled": [{x:1538,y:716,w:68,h:78}],
+  "Ch3: Clash (Feat. Susie)": [{x:17,y:892,w:159,h:108},{x:183,y:892,w:159,h:108},{x:349,y:892,w:159,h:108}],
+  "Ch3: Pull back": [{x:520,y:892,w:159,h:108},{x:686,y:892,w:159,h:108}],
+  "Ch3: Swoon": [{x:856,y:892,w:260,h:17}],
+  "Ch3: Shard": [],
+  "Ch3: Kris knighting": [{x:1128,y:892,w:94,h:65},{x:1229,y:892,w:94,h:65},{x:1330,y:892,w:94,h:65},{x:1431,y:892,w:94,h:65},{x:1532,y:892,w:94,h:65},{x:1633,y:892,w:94,h:65}],
+  "Ch3: Reach with sword": [{x:1739,y:892,w:98,h:86}],
+  "Ch3: Look down": [{x:1881,y:892,w:98,h:86}],
+  "Ch3: Fly Transition": [{x:17,y:1036,w:98,h:86},{x:122,y:1036,w:98,h:86},{x:227,y:1036,w:98,h:86},{x:332,y:1036,w:98,h:86},{x:437,y:1036,w:98,h:86},{x:542,y:1036,w:98,h:86},{x:647,y:1036,w:98,h:86},{x:752,y:1036,w:98,h:86},{x:857,y:1036,w:98,h:86},{x:962,y:1036,w:98,h:86},{x:1067,y:1036,w:98,h:86},{x:1172,y:1036,w:98,h:86},{x:1277,y:1036,w:98,h:86},{x:1382,y:1036,w:98,h:86},{x:1487,y:1036,w:98,h:86},{x:1592,y:1036,w:98,h:86},{x:1697,y:1036,w:98,h:86}],
+  "Ch3: Fly": [{x:1807,y:1036,w:94,h:43},{x:1908,y:1036,w:94,h:43},{x:2009,y:1036,w:94,h:43},{x:2110,y:1036,w:94,h:43}],
+  "Ch4: Lift head": [{x:17,y:1212,w:75,h:72},{x:99,y:1212,w:75,h:72},{x:181,y:1212,w:75,h:72},{x:263,y:1212,w:75,h:72},{x:345,y:1212,w:75,h:72}],
+  "Ch4: Looking": [{x:432,y:1212,w:36,h:65},{x:475,y:1212,w:36,h:65},{x:518,y:1212,w:36,h:65},{x:561,y:1212,w:36,h:65}],
+  "Ch4: Turn around": [{x:609,y:1212,w:41,h:72},{x:657,y:1212,w:41,h:72},{x:705,y:1212,w:41,h:72},{x:753,y:1212,w:41,h:72},{x:801,y:1212,w:41,h:72},{x:849,y:1212,w:41,h:72},{x:897,y:1212,w:41,h:72}],
+  "Ch4: Slosh": [{x:950,y:1212,w:42,h:71},{x:999,y:1212,w:42,h:71},{x:1048,y:1212,w:42,h:71},{x:1097,y:1212,w:42,h:71},{x:1146,y:1212,w:42,h:71},{x:1195,y:1212,w:42,h:71},{x:1244,y:1212,w:42,h:71},{x:1293,y:1212,w:42,h:71},{x:1342,y:1212,w:42,h:71},{x:1391,y:1212,w:42,h:71},{x:1440,y:1212,w:42,h:71},{x:1489,y:1212,w:42,h:71}],
+  "Ch4: Slosh flash": [{x:1543,y:1212,w:42,h:71},{x:1592,y:1212,w:42,h:71}],
+  "Ch4: Arm cross": [{x:1646,y:1212,w:98,h:86}],
+  "Ch4: Ball transition pose": [{x:1756,y:1212,w:60,h:70},{x:1823,y:1212,w:60,h:70},{x:1890,y:1212,w:60,h:70},{x:1957,y:1212,w:60,h:70},{x:2024,y:1212,w:60,h:70}],
+  "Ch4: Ball transition down": [{x:17,y:1324,w:67,h:89},{x:91,y:1324,w:67,h:89},{x:165,y:1324,w:67,h:89},{x:239,y:1324,w:67,h:89},{x:313,y:1324,w:67,h:89}],
+  "Ch4: Slosh sword": [{x:392,y:1324,w:66,h:78},{x:465,y:1324,w:66,h:78},{x:538,y:1324,w:66,h:78},{x:611,y:1324,w:66,h:78},{x:684,y:1324,w:66,h:78},{x:757,y:1324,w:66,h:78},{x:830,y:1324,w:66,h:78},{x:903,y:1324,w:66,h:78},{x:976,y:1324,w:66,h:78},{x:1049,y:1324,w:66,h:78},{x:1122,y:1324,w:66,h:78},{x:1195,y:1324,w:66,h:78},{x:1268,y:1324,w:66,h:78},{x:1341,y:1324,w:66,h:78},{x:1414,y:1324,w:66,h:78},{x:1487,y:1324,w:66,h:78},{x:1560,y:1324,w:66,h:78}],
+  "Ch4: Slosh sword 2": [{x:1638,y:1324,w:66,h:78},{x:1711,y:1324,w:66,h:78},{x:1784,y:1324,w:66,h:78},{x:1857,y:1324,w:66,h:78},{x:1930,y:1324,w:66,h:78},{x:2003,y:1324,w:66,h:78},{x:2076,y:1324,w:66,h:78},{x:2149,y:1324,w:66,h:78},{x:2222,y:1324,w:66,h:78}],
+  "Ch4: Slosh sword 3": [{x:17,y:1436,w:66,h:78},{x:90,y:1436,w:66,h:78},{x:163,y:1436,w:66,h:78},{x:236,y:1436,w:66,h:78},{x:309,y:1436,w:66,h:78},{x:382,y:1436,w:66,h:78},{x:455,y:1436,w:66,h:78}],
+  "Ch4: Laugh body": [{x:533,y:1436,w:66,h:78},{x:606,y:1436,w:66,h:78}],
+  "Ch4: Laugh mouth": [{x:684,y:1436,w:66,h:78},{x:757,y:1436,w:66,h:78},{x:830,y:1436,w:66,h:78}],
+  "Ch4: Laugh stop": [{x:908,y:1436,w:66,h:78}],
+  "Ch4: Throw swords (creating dark fountains)": [{x:17,y:1548,w:72,h:91},{x:96,y:1548,w:72,h:91},{x:175,y:1548,w:72,h:91},{x:254,y:1548,w:72,h:91},{x:333,y:1548,w:72,h:91},{x:412,y:1548,w:72,h:91},{x:491,y:1548,w:72,h:91},{x:570,y:1548,w:72,h:91},{x:649,y:1548,w:72,h:91},{x:728,y:1548,w:72,h:91},{x:807,y:1548,w:72,h:91},{x:886,y:1548,w:72,h:91},{x:965,y:1548,w:72,h:91},{x:1044,y:1548,w:72,h:91},{x:1123,y:1548,w:72,h:91},{x:1202,y:1548,w:72,h:91},{x:1281,y:1548,w:72,h:91},{x:1360,y:1548,w:72,h:91},{x:1439,y:1548,w:72,h:91},{x:1518,y:1548,w:72,h:91}],
+  "Ch5: Fly faster": [{x:17,y:1732,w:118,h:33},{x:142,y:1732,w:118,h:33},{x:267,y:1732,w:118,h:33},{x:392,y:1732,w:118,h:33}],
+  "Ch5: Fly wind": [{x:522,y:1732,w:118,h:33},{x:647,y:1732,w:118,h:33},{x:772,y:1732,w:118,h:33},{x:897,y:1732,w:118,h:33}],
+  "Ch5: Hitting wall (L bozo)": [{x:1027,y:1732,w:121,h:70},{x:1155,y:1732,w:121,h:70},{x:1283,y:1732,w:121,h:70},{x:1411,y:1732,w:121,h:70},{x:1539,y:1732,w:121,h:70},{x:1667,y:1732,w:121,h:70},{x:1795,y:1732,w:121,h:70},{x:1923,y:1732,w:121,h:70},{x:2051,y:1732,w:121,h:70}],
+  "Ch5: Down grab": [{x:17,y:1835,w:50,h:70},{x:74,y:1835,w:50,h:70},{x:131,y:1835,w:50,h:70},{x:188,y:1835,w:50,h:70},{x:245,y:1835,w:50,h:70},{x:302,y:1835,w:50,h:70},{x:359,y:1835,w:50,h:70}],
+  "Ch5: Down look up": [{x:421,y:1835,w:54,h:54},{x:482,y:1835,w:54,h:54},{x:543,y:1835,w:54,h:54},{x:604,y:1835,w:54,h:54},{x:665,y:1835,w:54,h:54}],
+  "Ch5: Conflict swipe": [{x:731,y:1835,w:102,h:80},{x:840,y:1835,w:102,h:80},{x:949,y:1835,w:102,h:80},{x:1058,y:1835,w:102,h:80},{x:1167,y:1835,w:102,h:80},{x:1276,y:1835,w:102,h:80},{x:1385,y:1835,w:102,h:80},{x:1494,y:1835,w:102,h:80},{x:1603,y:1835,w:102,h:80},{x:1712,y:1835,w:102,h:80},{x:1821,y:1835,w:102,h:80}],
+  "Ch5: Conflict flowery": [{x:17,y:1956,w:106,h:72},{x:130,y:1956,w:106,h:72}],
+  "Ch5: Conflict flowery p1": [{x:248,y:1956,w:106,h:72},{x:361,y:1956,w:106,h:72}],
+  "Ch5: Conflict flowery p2": [{x:479,y:1956,w:106,h:72},{x:592,y:1956,w:106,h:72}],
+  "Ch5: Conflict flowery p3": [{x:709,y:1956,w:106,h:72},{x:822,y:1956,w:106,h:72}],
+  "Ch5: Conflict flowery split": [{x:940,y:1956,w:106,h:72}],
+  "Bullets: Star Bullets": [{x:17,y:2129,w:62,h:62},{x:86,y:2129,w:62,h:62},{x:155,y:2129,w:62,h:62},{x:229,y:2129,w:62,h:62},{x:298,y:2129,w:62,h:62},{x:367,y:2129,w:62,h:62},{x:441,y:2129,w:62,h:62},{x:510,y:2129,w:62,h:62},{x:579,y:2129,w:62,h:62},{x:653,y:2129,w:62,h:62},{x:722,y:2129,w:62,h:62},{x:791,y:2129,w:62,h:62},{x:865,y:2129,w:62,h:62},{x:934,y:2129,w:62,h:62},{x:1003,y:2129,w:62,h:62},{x:1077,y:2129,w:62,h:62},{x:1146,y:2129,w:62,h:62},{x:1215,y:2129,w:62,h:62},{x:1289,y:2129,w:62,h:62}],
+  "Bullets: StarChild": [{x:1363,y:2129,w:31,h:30},{x:1406,y:2129,w:31,h:30},{x:1449,y:2129,w:31,h:30},{x:1487,y:2129,w:31,h:30}],
+  "Bullets: Tooth": [{x:1532,y:2129,w:34,h:34},{x:1573,y:2129,w:34,h:34}],
+  "Bullets: Swords": [{x:1619,y:2129,w:97,h:30},{x:1728,y:2129,w:73,h:29},{x:1813,y:2129,w:29,h:73}],
+  "VFX: Bullet flow": [{x:17,y:2337,w:318,h:238},{x:342,y:2337,w:318,h:238},{x:667,y:2337,w:318,h:238}],
+  "VFX: Line grate": [{x:997,y:2337,w:318,h:238}],
+  "VFX: QuickSlash": [{x:1327,y:2337,w:248,h:46},{x:1582,y:2337,w:248,h:46},{x:1837,y:2337,w:248,h:46},{x:2092,y:2337,w:248,h:46}],
+  "VFX: QuickSlash Upper": [{x:1326,y:2415,w:248,h:25},{x:1581,y:2415,w:248,h:25},{x:1836,y:2415,w:248,h:25},{x:2091,y:2415,w:248,h:25}],
+  "VFX: Split Flame": [{x:1326,y:2463,w:73,h:48},{x:1406,y:2463,w:73,h:48},{x:1486,y:2463,w:73,h:48},{x:1566,y:2463,w:73,h:48},{x:1646,y:2463,w:73,h:48},{x:1726,y:2463,w:73,h:48}],
+  "VFX: Split Flame Alt": [{x:1811,y:2463,w:73,h:48},{x:1891,y:2463,w:73,h:48},{x:1971,y:2463,w:73,h:48},{x:2051,y:2463,w:73,h:48},{x:2131,y:2463,w:73,h:48},{x:2211,y:2463,w:73,h:48}],
+  "VFX: Split Flame edge": [{x:1326,y:2532,w:73,h:48},{x:1406,y:2532,w:73,h:48},{x:1486,y:2532,w:73,h:48},{x:1566,y:2532,w:73,h:48},{x:1646,y:2532,w:73,h:48}],
+  "VFX: StarChild Trail": [{x:1731,y:2550,w:31,h:30},{x:1769,y:2550,w:31,h:30}],
+  "UnusedKnight: Clash": [{x:17,y:2721,w:159,h:108},{x:183,y:2721,w:159,h:108},{x:349,y:2721,w:159,h:108}],
+  "UnusedKnight: Slash": [{x:520,y:2721,w:115,h:113}],
+  "UnusedKnight: Block": [{x:647,y:2721,w:80,h:74}],
+  "UnusedKnight: Sword break": [{x:739,y:2721,w:115,h:113},{x:861,y:2721,w:115,h:113},{x:983,y:2721,w:12,h:27}],
+  "UnusedKnight: Sword Glow": [{x:1006,y:2721,w:98,h:86},{x:1111,y:2721,w:98,h:86},{x:1216,y:2721,w:98,h:86},{x:1321,y:2721,w:98,h:86},{x:1426,y:2721,w:98,h:86}],
+  "UnusedKnight: Sword Form": [{x:1536,y:2721,w:71,h:76},{x:1614,y:2721,w:71,h:76},{x:1692,y:2721,w:71,h:76},{x:1770,y:2721,w:71,h:76},{x:1848,y:2721,w:71,h:76},{x:1926,y:2721,w:71,h:76},{x:2004,y:2721,w:71,h:76},{x:2082,y:2721,w:71,h:76},{x:2160,y:2721,w:71,h:76},{x:2238,y:2721,w:71,h:76}],
+  "UnusedKnight: Point Arm": [{x:17,y:2862,w:47,h:14},{x:71,y:2862,w:47,h:14}],
+  "UnusedKnight: Droop up alt": [{x:130,y:2862,w:61,h:80},{x:198,y:2862,w:61,h:80},{x:266,y:2862,w:61,h:80},{x:334,y:2862,w:61,h:80},{x:402,y:2862,w:61,h:80},{x:470,y:2862,w:61,h:80},{x:538,y:2862,w:61,h:80},{x:606,y:2862,w:61,h:80},{x:674,y:2862,w:61,h:80}],
+  "UnusedKnight: Recoil": [{x:747,y:2862,w:60,h:86},{x:814,y:2862,w:60,h:86}],
+  "UnusedKnight: Crescent Slash": [{x:886,y:2862,w:92,h:89},{x:985,y:2862,w:92,h:89},{x:1084,y:2862,w:92,h:89},{x:1183,y:2862,w:92,h:89},{x:1282,y:2862,w:92,h:89},{x:1381,y:2862,w:92,h:89},{x:1480,y:2862,w:92,h:89},{x:1579,y:2862,w:92,h:89}],
+  "UnusedKnight: Weird Shadow": [{x:1682,y:2941,w:46,h:10}],
+  "UnusedKnight: Lift Arm": [{x:17,y:2977,w:42,h:71},{x:66,y:2977,w:42,h:71},{x:115,y:2977,w:42,h:71},{x:164,y:2977,w:42,h:71},{x:213,y:2977,w:42,h:71},{x:262,y:2977,w:42,h:71},{x:311,y:2977,w:42,h:71}],
+  "UnusedKnight: Beckon": [{x:365,y:2977,w:75,h:70},{x:447,y:2977,w:75,h:70},{x:529,y:2977,w:75,h:70},{x:611,y:2977,w:75,h:70},{x:693,y:2977,w:75,h:70}],
+  "UnusedKnight: Beckon Old": [{x:780,y:2977,w:110,h:80},{x:897,y:2977,w:110,h:80}],
+  "UnusedKnight: Sword Beam": [{x:1025,y:2977,w:6,h:61},{x:1038,y:2977,w:6,h:61}],
+  "UnusedKnight: Bubble blow": [{x:16,y:3084,w:191,h:150},{x:214,y:3084,w:191,h:150},{x:412,y:3084,w:191,h:150},{x:610,y:3084,w:191,h:150},{x:808,y:3084,w:191,h:150},{x:1006,y:3084,w:191,h:150},{x:1204,y:3084,w:191,h:150},{x:1402,y:3084,w:191,h:150},{x:1600,y:3084,w:191,h:150},{x:1798,y:3084,w:191,h:150},{x:1996,y:3084,w:191,h:150},{x:2194,y:3084,w:191,h:150}],
+  "UnusedKnight: Bubble blow B": [{x:16,y:3262,w:191,h:150},{x:214,y:3262,w:191,h:150},{x:412,y:3262,w:191,h:150},{x:610,y:3262,w:191,h:150},{x:808,y:3262,w:191,h:150},{x:1006,y:3262,w:191,h:150},{x:1204,y:3262,w:191,h:150},{x:1402,y:3262,w:191,h:150},{x:1600,y:3262,w:191,h:150},{x:1798,y:3262,w:191,h:150},{x:1996,y:3262,w:191,h:150},{x:2194,y:3262,w:191,h:150}],
+  "UnusedBullets: Swords": [{x:17,y:3570,w:64,h:30},{x:88,y:3570,w:64,h:30},{x:159,y:3570,w:64,h:30},{x:235,y:3570,w:31,h:30},{x:273,y:3570,w:31,h:30},{x:316,y:3570,w:97,h:30},{x:420,y:3570,w:97,h:30}],
+  "UnusedBullets: Crescent Bullets": [{x:529,y:3570,w:34,h:32},{x:570,y:3570,w:34,h:32},{x:611,y:3570,w:34,h:32},{x:657,y:3570,w:35,h:37}],
+  "UnusedBullets: Fire": [{x:704,y:3570,w:62,h:62},{x:773,y:3570,w:62,h:62},{x:842,y:3570,w:62,h:62},{x:911,y:3570,w:62,h:62}],
+  "UnusedBullets: Tooth Old": [{x:985,y:3570,w:34,h:34},{x:1026,y:3570,w:34,h:34},{x:1067,y:3570,w:34,h:34},{x:1108,y:3570,w:34,h:34},{x:1149,y:3570,w:34,h:34},{x:1190,y:3570,w:34,h:34},{x:1231,y:3570,w:34,h:34}],
+  "UnusedBullets: Fountain Bullet BIG": [{x:1277,y:3560,w:44,h:72},{x:1328,y:3560,w:44,h:72},{x:1379,y:3560,w:44,h:72},{x:1430,y:3560,w:44,h:72}],
+  "UnusedBullets: Fountain Bullet": [{x:1486,y:3560,w:21,h:35},{x:1514,y:3560,w:21,h:35},{x:1542,y:3560,w:21,h:35},{x:1570,y:3560,w:21,h:35}],
+  "UnusedBullets: Weird Shape": [{x:1609,y:3560,w:53,h:18},{x:1669,y:3560,w:53,h:18},{x:1729,y:3560,w:53,h:18},{x:1789,y:3560,w:53,h:18}],
+  "UnusedBullets: Slash Tunnel": [{x:1486,y:3613,w:97,h:19}],
+  "UnusedVFX: Sword Break VFX": [{x:17,y:3730,w:312,h:225},{x:336,y:3730,w:312,h:225},{x:655,y:3730,w:312,h:225},{x:974,y:3730,w:312,h:225},{x:1293,y:3730,w:312,h:225},{x:1612,y:3730,w:312,h:225},{x:1931,y:3730,w:312,h:225}],
+  "UnusedVFX: Red Slash": [{x:17,y:4002,w:78,h:118},{x:102,y:4002,w:78,h:118},{x:187,y:4002,w:78,h:118},{x:272,y:4002,w:78,h:118},{x:357,y:4002,w:78,h:118}],
+  "UnusedVFX: Red Slash Alt": [{x:447,y:4002,w:78,h:118},{x:532,y:4002,w:78,h:118},{x:617,y:4002,w:78,h:118},{x:702,y:4002,w:78,h:118},{x:787,y:4002,w:78,h:118},{x:872,y:4002,w:78,h:118},{x:957,y:4002,w:78,h:118},{x:1042,y:4002,w:78,h:118},{x:1127,y:4002,w:78,h:118},{x:1212,y:4002,w:78,h:118},{x:1297,y:4002,w:78,h:118},{x:1382,y:4002,w:78,h:118},{x:1467,y:4002,w:78,h:118}],
+  "UnusedVFX: Sword Break VFX Alt": [{x:1557,y:4002,w:62,h:62},{x:1626,y:4002,w:62,h:62},{x:1713,y:4002,w:37,h:37}],
+  "UnusedVFX: Block VFX": [{x:1757,y:4002,w:37,h:37},{x:1801,y:4002,w:37,h:37},{x:1845,y:4002,w:37,h:37},{x:1889,y:4002,w:37,h:37},{x:1933,y:4002,w:37,h:37},{x:1977,y:4002,w:37,h:37}],
+  "UnusedVFX: QuickSlash Marker": [{x:17,y:4149,w:248,h:44},{x:272,y:4149,w:248,h:44},{x:527,y:4149,w:248,h:44},{x:782,y:4149,w:248,h:44}],
+  "UnusedVFX: Knight Sparks": [{x:1042,y:4149,w:15,h:16},{x:1064,y:4149,w:15,h:16},{x:1086,y:4149,w:15,h:16},{x:1108,y:4149,w:15,h:16}]
+};
+// ===== END FRAME COORDS =====
+
+const GROUP_LABELS = { Ch3: "Chapter 3", Ch4: "Chapter 4", Ch5: "Chapter 5", Bullets: "Bullets", VFX: "VFX",
+  UnusedKnight: "Unused Knight Sprites", UnusedBullets: "Unused Bullets", UnusedVFX: "Unused VFX" };
+const STORE_KEY = "roaringKnightFrames.v2";
+
+const $ = id => document.getElementById(id);
+const stage = $("stage"), sctx = stage.getContext("2d");
+const sheetCv = $("sheet"), shctx = sheetCv.getContext("2d");
+const sel = $("anim");
+
+let img = new Image();
+let imgReady = false;
+let live = JSON.parse(JSON.stringify(FRAMES));   // working copy: FRAMES defaults + saved edits
+let boxes = [];                                    // detected red boxes (outer rects + border thickness)
+let curKey = null, frameIdx = 0, playing = true, acc = 0, lastT = 0;
+
+function setStatus(t) { $("status").textContent = t || ""; }
+
+// ---------- persistence ----------
+function loadSaved() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (!raw) return;
+    mergeFrames(JSON.parse(raw));
+  } catch (e) { console.warn("Could not read saved frames:", e); }
+}
+function saveLive() {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(live)); } catch (e) { console.warn("Could not save frames:", e); }
+}
+function validRect(r) {
+  return r && [r.x, r.y, r.w, r.h].every(Number.isFinite) && r.w > 0 && r.h > 0 && r.x >= 0 && r.y >= 0;
+}
+function mergeFrames(obj) {
+  for (const k of Object.keys(FRAMES)) {
+    if (obj && Array.isArray(obj[k])) live[k] = obj[k].filter(validRect).map(r => ({ x: r.x, y: r.y, w: r.w, h: r.h }));
+  }
+}
+
+// ---------- dropdown ----------
+function buildDropdown() {
+  sel.innerHTML = "";
+  const ph = document.createElement("option");
+  ph.value = ""; ph.textContent = "Choose ▾"; ph.disabled = true; ph.selected = true;
+  sel.appendChild(ph);
+  const groups = {};
+  for (const key of Object.keys(FRAMES)) {
+    const [prefix, name] = key.split(": ");
+    if (!groups[prefix]) {
+      const og = document.createElement("optgroup");
+      og.label = GROUP_LABELS[prefix] || prefix;
+      groups[prefix] = og; sel.appendChild(og);
+    }
+    const o = document.createElement("option");
+    o.value = key; o.textContent = name;
+    groups[prefix].appendChild(o);
+  }
+}
+sel.addEventListener("change", () => { curKey = sel.value; frameIdx = 0; acc = 0; refreshOptionLabels(); draw(); });
+function refreshOptionLabels() {
+  for (const o of sel.querySelectorAll("option")) {
+    if (!o.value) continue;
+    const name = o.value.split(": ")[1];
+    const n = (live[o.value] || []).length;
+    o.textContent = n ? `${name} (${n})` : `${name} (empty)`;
+  }
+}
+
+// ---------- drawing ----------
+function draw() {
+  sctx.clearRect(0, 0, stage.width, stage.height);
+  sctx.imageSmoothingEnabled = false;
+  const frames = curKey ? live[curKey] : null;
+  let line1 = curKey ? curKey.replace(": ", " – ") : "No animation selected";
+  let line2 = "";
+  if (!imgReady) {
+    line2 = "Sheet not loaded";
+  } else if (!frames) {
+    line2 = "Pick an animation from the dropdown";
+  } else if (!frames.length) {
+    line2 = "0 frames set – open the Frame editor to define them";
+  } else {
+    if (frameIdx >= frames.length) frameIdx = 0;
+    const f = frames[frameIdx];
+    if (f.x + f.w > img.naturalWidth || f.y + f.h > img.naturalHeight) {
+      line2 = `Frame ${frameIdx + 1} / ${frames.length} is outside the sheet (${f.x},${f.y},${f.w},${f.h})`;
+    } else {
+      let s = Math.min(stage.width * 0.9 / f.w, stage.height * 0.9 / f.h);
+      if (s >= 1) s = Math.floor(s);
+      const dw = Math.round(f.w * s), dh = Math.round(f.h * s);
+      const dx = Math.round((stage.width - dw) / 2);
+      const dy = $("anchorBottom").checked ? Math.round(stage.height * 0.95 - dh) : Math.round((stage.height - dh) / 2);
+      sctx.drawImage(img, f.x, f.y, f.w, f.h, dx, dy, dw, dh);
+      line2 = `Frame ${frameIdx + 1} / ${frames.length}   ${f.w}×${f.h}px @ ${s.toFixed(2)}x`;
+    }
+  }
+  $("info").textContent = `${line1}\n${line2}\nFPS: ${$("fps").value}`;
+  $("info").style.whiteSpace = "pre-line";
+}
+
+function tick(t) {
+  if (!lastT) lastT = t;
+  const dt = (t - lastT) / 1000; lastT = t;
+  const frames = curKey ? live[curKey] : null;
+  if (playing && frames && frames.length > 1) {
+    acc += dt;
+    const step = 1 / Number($("fps").value);
+    let changed = false;
+    while (acc >= step) { acc -= step; frameIdx = (frameIdx + 1) % frames.length; changed = true; }
+    if (changed) draw();
+  }
+  requestAnimationFrame(tick);
+}
+
+// ---------- controls ----------
+$("play").addEventListener("click", () => { playing = !playing; $("play").textContent = playing ? "Pause" : "Play"; });
+$("step").addEventListener("click", () => {
+  const frames = curKey ? live[curKey] : null;
+  if (!frames || !frames.length) return;
+  playing = false; $("play").textContent = "Play";
+  frameIdx = (frameIdx + 1) % frames.length; draw();
+});
+$("fps").addEventListener("input", () => { $("fpsVal").textContent = $("fps").value; draw(); });
+$("anchorBottom").addEventListener("change", draw);
+
+// ---------- image loading ----------
+function attachImage(src, label) {
+  const im = new Image();
+  im.onload = () => {
+    img = im; imgReady = true;
+    console.log(`${label}: natural size ${im.naturalWidth} x ${im.naturalHeight}`);
+    setStatus(`Loaded ${label}: ${im.naturalWidth} × ${im.naturalHeight}px`);
+    boxes = [];
+    renderSheet();
+    draw();
+  };
+  im.onerror = () => {
+    setStatus(`Could not load ${label}. Use the "Load PNG" picker to choose the sheet manually.`);
+    console.warn("Image load failed:", label);
+  };
+  im.src = src;
+}
+$("file").addEventListener("change", e => {
+  const f = e.target.files && e.target.files[0];
+  if (!f) return;
+  attachImage(URL.createObjectURL(f), f.name);
+});
+
+// ---------- sheet view + red-box detection ----------
+function renderSheet() {
+  if (!imgReady) return;
+  const z = Number($("zoom").value);
+  sheetCv.width = Math.round(img.naturalWidth * z);
+  sheetCv.height = Math.round(img.naturalHeight * z);
+  shctx.imageSmoothingEnabled = false;
+  shctx.fillStyle = "#000"; shctx.fillRect(0, 0, sheetCv.width, sheetCv.height);
+  shctx.drawImage(img, 0, 0, sheetCv.width, sheetCv.height);
+  // outline already-picked frames of current animation in green
+  if (curKey) {
+    shctx.lineWidth = 2; shctx.strokeStyle = "#3f6"; shctx.fillStyle = "#3f6";
+    shctx.font = "bold 12px monospace";
+    (live[curKey] || []).forEach((r, i) => {
+      shctx.strokeRect(r.x * z, r.y * z, r.w * z, r.h * z);
+      shctx.fillText(String(i + 1), r.x * z + 2, r.y * z + 12);
+    });
+  }
+  // detected boxes in cyan with index
+  shctx.lineWidth = 1; shctx.strokeStyle = "#0cf"; shctx.fillStyle = "#0cf";
+  boxes.forEach((b, i) => {
+    shctx.strokeRect(b.x * z + 0.5, b.y * z + 0.5, b.w * z, b.h * z);
+    shctx.fillText("#" + i, b.x * z + 3, b.y * z + b.h * z - 4);
+  });
+}
+$("zoom").addEventListener("change", renderSheet);
+$("inset").addEventListener("change", () => { if (boxes.length) { detect(); } });
+
+function detect() {
+  if (!imgReady) { setStatus("Load the sheet first."); return; }
+  const W = img.naturalWidth, H = img.naturalHeight;
+  const c = document.createElement("canvas"); c.width = W; c.height = H;
+  const cx = c.getContext("2d", { willReadFrequently: true });
+  cx.drawImage(img, 0, 0);
+  const d = cx.getImageData(0, 0, W, H).data;
+  const mask = new Uint8Array(W * H);
+  for (let i = 0, p = 0; i < mask.length; i++, p += 4) {
+    mask[i] = (d[p + 3] > 200 && d[p] >= 180 && d[p + 1] <= 80 && d[p + 2] <= 80) ? 1 : 0;
+  }
+  const seen = new Uint8Array(W * H);
+  const inset = Math.max(0, Number($("inset").value) || 0);
+  const found = [];
+  const stack = [];
+  for (let start = 0; start < mask.length; start++) {
+    if (!mask[start] || seen[start]) continue;
+    let minx = W, miny = H, maxx = 0, maxy = 0, count = 0;
+    stack.length = 0; stack.push(start); seen[start] = 1;
+    while (stack.length) {
+      const idx = stack.pop();
+      const x = idx % W, y = (idx - x) / W;
+      count++;
+      if (x < minx) minx = x; if (x > maxx) maxx = x;
+      if (y < miny) miny = y; if (y > maxy) maxy = y;
+      for (let dy = -1; dy <= 1; dy++) {
+        const ny = y + dy; if (ny < 0 || ny >= H) continue;
+        for (let dx = -1; dx <= 1; dx++) {
+          const nx = x + dx; if (nx < 0 || nx >= W) continue;
+          const ni = ny * W + nx;
+          if (mask[ni] && !seen[ni]) { seen[ni] = 1; stack.push(ni); }
+        }
+      }
+    }
+    const bw = maxx - minx + 1, bh = maxy - miny + 1;
+    if (bw < 8 || bh < 8) continue;
+    if (count / (bw * bh) > 0.4) continue;           // filled red sprite parts, not an outline
+    // border thickness: run of red pixels going down from the middle of the top edge
+    const mx = minx + (bw >> 1);
+    let t = 0;
+    while (miny + t <= maxy && mask[(miny + t) * W + mx]) t++;
+    if (t < 1) t = 1;
+    const m = t + inset;
+    const ix = minx + m, iy = miny + m, iw = bw - 2 * m, ih = bh - 2 * m;
+    if (iw <= 0 || ih <= 0) continue;
+    found.push({ x: ix, y: iy, w: iw, h: ih, ox: minx, oy: miny, ow: bw, oh: bh });
+  }
+  // reading order: cluster into rows by top edge, then left to right
+  found.sort((a, b) => a.oy - b.oy || a.ox - b.ox);
+  const hs = found.map(b => b.oh).sort((a, b) => a - b);
+  const tol = hs.length ? hs[hs.length >> 1] * 0.5 : 0;
+  const rows = [];
+  for (const b of found) {
+    const row = rows[rows.length - 1];
+    if (row && Math.abs(b.oy - row[0].oy) <= tol) row.push(b); else rows.push([b]);
+  }
+  boxes = rows.flatMap(r => r.sort((a, b) => a.ox - b.ox));
+  setStatus(`Detected ${boxes.length} red-bordered boxes (cyan, numbered). Red sprite pixels touching a border can merge or hide a box – check misses by eye.`);
+  renderSheet();
+}
+$("detect").addEventListener("click", detect);
+
+sheetCv.addEventListener("click", e => {
+  if (!curKey) { setStatus("Pick an animation in the dropdown first."); return; }
+  if (!boxes.length) { setStatus("Run 'Detect red boxes' first."); return; }
+  const r = sheetCv.getBoundingClientRect();
+  const z = Number($("zoom").value);
+  const px = (e.clientX - r.left) * (sheetCv.width / r.width) / z;
+  const py = (e.clientY - r.top) * (sheetCv.height / r.height) / z;
+  let hit = null;
+  for (const b of boxes) {
+    if (px >= b.ox && px < b.ox + b.ow && py >= b.oy && py < b.oy + b.oh) {
+      if (!hit || b.ow * b.oh < hit.ow * hit.oh) hit = b;
+    }
+  }
+  if (!hit) return;
+  live[curKey].push({ x: hit.x, y: hit.y, w: hit.w, h: hit.h });
+  saveLive(); refreshOptionLabels(); renderSheet(); draw();
+});
+$("undoPick").addEventListener("click", () => {
+  if (!curKey) return; live[curKey].pop(); saveLive(); refreshOptionLabels(); renderSheet(); draw();
+});
+$("clearPick").addEventListener("click", () => {
+  if (!curKey) return; live[curKey] = []; frameIdx = 0; saveLive(); refreshOptionLabels(); renderSheet(); draw();
+});
+$("exportJson").addEventListener("click", () => {
+  const out = {};
+  for (const k of Object.keys(live)) out[k] = live[k];
+  $("json").value = "const FRAMES = " + JSON.stringify(out, null, 1) + ";";
+});
+$("applyJson").addEventListener("click", () => {
+  let txt = $("json").value.trim().replace(/^const\s+FRAMES\s*=\s*/, "").replace(/;\s*$/, "");
+  try { mergeFrames(JSON.parse(txt)); saveLive(); refreshOptionLabels(); renderSheet(); draw(); setStatus("JSON applied."); }
+  catch (err) { setStatus("Invalid JSON: " + err.message); }
+});
+$("resetAll").addEventListener("click", () => {
+  try { localStorage.removeItem(STORE_KEY); } catch (e) {}
+  live = JSON.parse(JSON.stringify(FRAMES)); frameIdx = 0;
+  refreshOptionLabels(); renderSheet(); draw(); setStatus("Saved edits cleared; back to FRAMES defaults.");
+});
+
+// ---------- init ----------
+buildDropdown();
+loadSaved();
+refreshOptionLabels();
+draw();
+attachImage("knight_sheet.png", "knight_sheet.png");
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
