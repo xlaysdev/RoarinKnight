@@ -46,6 +46,19 @@
   <a href="knight_sheet.png" download="knight_sheet.png" style="color:#9bd">Full sheet (PNG)</a>
 </div>
 
+<div class="bar" id="csbar">
+  <select id="cutscene"></select>
+  <button id="csPlay">Pause</button>
+  <button id="csRestart">Restart</button>
+  <button id="csStep">+0.5 s</button>
+  <input id="csSeek" type="range" min="0" max="1000" value="0" style="width:240px">
+  <span id="csTime" style="font-family:ui-monospace,Consolas,monospace;min-width:9em"></span>
+  <label>Speed <select id="csSpeed"><option value="0.25">0.25x</option><option value="0.5">0.5x</option><option value="1" selected>1x</option><option value="2">2x</option></select></label>
+  <label><input id="csKey" type="checkbox" checked> Key out black</label>
+  <label>Reference video <input id="csVideo" type="file" accept="video/*"></label>
+</div>
+<div id="refLabel" style="display:none;color:#9bd;font-size:12px">Reference video (your file, played in sync with the cutscene)</div>
+<video id="refVideo" muted playsinline controlsList="nodownload" style="display:none;width:640px;max-width:100%;background:#000"></video>
 <div id="info"></div>
 <div id="status"></div>
 
@@ -197,6 +210,7 @@ let img = new Image();
 let imgReady = false;
 let live = JSON.parse(JSON.stringify(FRAMES));   // working copy: FRAMES defaults + saved edits
 let boxes = [];                                    // detected red boxes (outer rects + border thickness)
+let mode = "anim";
 let curKey = null, frameIdx = 0, playing = true, acc = 0, lastT = 0;
 
 function setStatus(t) { $("status").textContent = t || ""; }
@@ -252,6 +266,7 @@ function refreshOptionLabels() {
 
 // ---------- drawing ----------
 function draw() {
+  if (mode === "cutscene") { renderCutscene(); return; }
   sctx.clearRect(0, 0, stage.width, stage.height);
   sctx.imageSmoothingEnabled = false;
   const frames = curKey ? live[curKey] : null;
@@ -285,6 +300,7 @@ function draw() {
 function tick(t) {
   if (!lastT) lastT = t;
   const dt = (t - lastT) / 1000; lastT = t;
+  if (mode === "cutscene") { stepCutscene(Math.min(dt, 0.1)); renderCutscene(); requestAnimationFrame(tick); return; }
   const frames = curKey ? live[curKey] : null;
   if (playing && frames && frames.length > 1) {
     acc += dt;
@@ -311,7 +327,7 @@ $("anchorBottom").addEventListener("change", draw);
 function attachImage(src, label) {
   const im = new Image();
   im.onload = () => {
-    img = im; imgReady = true;
+    img = im; imgReady = true; keyed = null;
     console.log(`${label}: natural size ${im.naturalWidth} x ${im.naturalHeight}`);
     setStatus(`Loaded ${label}: ${im.naturalWidth} × ${im.naturalHeight}px`);
     boxes = [];
@@ -584,8 +600,239 @@ $("dlAll").addEventListener("click", async () => {
   } catch (e) { exportFail(e); }
 });
 
+// ---------- cutscenes ----------
+// ===== EDIT CUTSCENE TIMELINES BELOW =====
+// Estimated by eye from the supplied boss-fight video (contact sheets at 1-5 s spacing). NOT frame-accurate and NOT tuned.
+// Which sheet frames are used, where they sit and how long they last are my best matches: adjust freely.
+// Times: a "m:ss" string is a time in the reference video (converted using videoStart); a number is seconds from the cutscene start.
+// Layer types: "fill" {color,a0,a1} | "flash" (same as fill) | "line" {x0,y0,x1,y1,color,width,a0,a1} |
+//   "sprite" {anim,frames?,fps,loop,x0,y0,x1,y1,scale,flip,rot,a0,a1} | "caption" {who,text}
+// Stage is 640x400; layers draw in array order. Only sprites from knight_sheet.png are drawn:
+// Kris, Susie, Ralsei, the battle UI and the Light World are NOT on the sheet, so they are absent here.
+const CUTSCENES = {
+  "Opening: Knight arrives": {
+    videoStart: "0:00", duration: 14,
+    layers: [
+      { type: "fill", color: "#050508", t0: 0, t1: 14 },
+      { type: "fill", color: "#d63848", t0: "0:04", t1: "0:09", a0: 0.55, a1: 0.8 },
+      { type: "sprite", anim: "Ch3: Turning", t0: "0:00", t1: "0:02", x0: 520, y0: 130, scale: 1.6, fps: 5 },
+      { type: "sprite", anim: "Ch3: Ball", t0: "0:02", t1: "0:03.4", x0: 500, y0: 90, scale: 2, fps: 7 },
+      { type: "sprite", anim: "Ch3: Fly Transition", t0: "0:03.4", t1: "0:04.6", x0: 520, y0: 120, scale: 1.6, fps: 10 },
+      { type: "sprite", anim: "Ch3: Fly", t0: "0:04.6", t1: "0:09", x0: 560, y0: 150, x1: 520, y1: 140, scale: 2.2, fps: 8, loop: true },
+      { type: "flash", color: "#ffffff", t0: "0:03", t1: "0:03.5", a0: 0.8, a1: 0 },
+      { type: "sprite", anim: "Ch3: Equipping Sword", t0: "0:09", t1: "0:13", x0: 540, y0: 140, scale: 1.5, fps: 3 },
+      { type: "sprite", anim: "Ch3: Point", t0: "0:13", t1: "0:14", x0: 530, y0: 140, scale: 1.5, fps: 6 },
+      { type: "caption", who: "", text: "* The Roaring Knight appeared.", t0: "0:13.4", t1: "0:14" }
+    ]
+  },
+
+  "Phase change: twisted heartbeat": {
+    videoStart: "6:08", duration: 52,
+    layers: [
+      { type: "fill", color: "#0a0612", t0: 0, t1: 52 },
+      { type: "sprite", anim: "Ch3: Front filled", t0: "6:08", t1: "6:12", x0: 560, y0: 160, scale: 2, a0: 1, a1: 0.6 },
+      { type: "caption", who: "", text: "* The Knight's hands glow a strange color...", t0: "6:08", t1: "6:11" },
+      { type: "fill", color: "#7a0a14", t0: "6:16", t1: "6:18", a0: 0.7, a1: 0.7 },
+      { type: "fill", color: "#4a1a7a", t0: "6:18", t1: "6:20", a0: 0.7, a1: 0.7 },
+      { type: "fill", color: "#10206a", t0: "6:20", t1: "6:24", a0: 0.8, a1: 0.8 },
+      { type: "fill", color: "#150510", t0: "6:24", t1: "6:26", a0: 0.9, a1: 0.9 },
+      { type: "fill", color: "#8a1020", t0: "6:26", t1: "6:30", a0: 0.8, a1: 0.8 },
+      { type: "fill", color: "#4a1a7a", t0: "6:30", t1: "6:32", a0: 0.8, a1: 0.8 },
+      { type: "fill", color: "#10206a", t0: "6:32", t1: "6:34", a0: 0.8, a1: 0.8 },
+      { type: "fill", color: "#8a1a6a", t0: "6:34", t1: "6:37", a0: 0.7, a1: 0.7 },
+      { type: "sprite", anim: "Bullets: Star Bullets", frames: [0, 3, 6, 9], fps: 4, loop: true, t0: "6:16", t1: "6:36", x0: 120, y0: 120, scale: 2.5, rot: 0.6, a0: 0.8, a1: 0.8 },
+      { type: "sprite", anim: "Bullets: Star Bullets", frames: [1, 4, 7, 10], fps: 4, loop: true, t0: "6:16", t1: "6:36", x0: 520, y0: 100, scale: 2.5, rot: -0.5, a0: 0.8, a1: 0.8 },
+      { type: "sprite", anim: "Bullets: Star Bullets", frames: [2, 5, 8, 11], fps: 4, loop: true, t0: "6:18", t1: "6:36", x0: 180, y0: 300, scale: 2.5, rot: 0.4, a0: 0.8, a1: 0.8 },
+      { type: "sprite", anim: "Bullets: Star Bullets", frames: [0, 4, 8], fps: 4, loop: true, t0: "6:18", t1: "6:36", x0: 500, y0: 290, scale: 2.5, rot: -0.7, a0: 0.8, a1: 0.8 },
+      { type: "sprite", anim: "Ch3: Front roar", t0: "6:16", t1: "6:34", x0: 320, y0: 190, scale: 3, fps: 3, loop: true, a0: 0, a1: 1 },
+      { type: "line", x0: 250, y0: 0, x1: 470, y1: 400, color: "#ff1830", width: 14, t0: "6:34.5", t1: "6:37", a0: 1, a1: 0.4 },
+      { type: "sprite", anim: "Ch3: Front slash", t0: "6:35", t1: "6:38", x0: 340, y0: 170, scale: 2.2, fps: 5 },
+      { type: "sprite", anim: "Ch3: Idle Sword", t0: "6:40", t1: "6:56", x0: 540, y0: 160, scale: 1.8 },
+      { type: "caption", who: "", text: "* The enemy suddenly let down its guard!", t0: "6:40", t1: "6:46" },
+      { type: "flash", color: "#ffffff", t0: "6:56", t1: "7:00", a0: 0, a1: 1 }
+    ]
+  },
+
+  "Aftermath: Susie vs the Knight": {
+    videoStart: "7:00", duration: 178,
+    layers: [
+      { type: "fill", color: "#050508", t0: 0, t1: 178 },
+      { type: "flash", color: "#ffffff", t0: "7:00", t1: "7:03", a0: 1, a1: 0 },
+      { type: "sprite", anim: "Ch3: Static", t0: "7:08", t1: "7:20", x0: 340, y0: 150, scale: 1.6, fps: 8, loop: true },
+      { type: "caption", who: "Susie", text: "* What, don't tell me you've had ENOUGH", t0: "7:14", t1: "7:22" },
+      { type: "fill", color: "#8a8a8a", t0: "7:24", t1: "7:27", a0: 0.6, a1: 0.2 },
+      { type: "sprite", anim: "Ch3: Clash (Feat. Susie)", t0: "7:20", t1: "7:30", x0: 390, y0: 150, scale: 1.2, fps: 6, loop: true },
+      { type: "sprite", anim: "Ch3: Idle Sword", t0: "7:30", t1: "7:35", x0: 430, y0: 110, x1: 520, y1: 100, scale: 1.6 },
+      { type: "sprite", anim: "Ch3: Ball", t0: "7:36", t1: "7:49", x0: 600, y0: 80, scale: 1.2, fps: 6, loop: true },
+      { type: "caption", who: "Susie", text: "* Heheh...", t0: "7:38.5", t1: "7:42" },
+      { type: "caption", who: "Ralsei", text: "* S-Susie!!!", t0: "7:49", t1: "7:52" },
+      { type: "caption", who: "Ralsei", text: "* H... how could you...", t0: "7:53", t1: "7:56" },
+      { type: "sprite", anim: "VFX: QuickSlash", t0: "7:55", t1: "7:59", x0: 330, y0: 150, scale: 0.9, fps: 5 },
+      { type: "sprite", anim: "Ch3: Slash attack", t0: "8:03", t1: "8:08", x0: 390, y0: 130, scale: 1.6, fps: 5 },
+      { type: "sprite", anim: "Ch3: Idle Sword", t0: "8:13", t1: "8:40", x0: 520, y0: 120, scale: 1.6 },
+      { type: "caption", who: "Susie", text: "* No..", t0: "8:30", t1: "8:35" },
+      { type: "sprite", anim: "Ch3: Reach with sword", t0: "8:41", t1: "8:48", x0: 150, y0: 110, scale: 1.4 },
+      { type: "sprite", anim: "Ch4: Throw swords (creating dark fountains)", t0: "8:48", t1: "8:57", x0: 320, y0: 140, scale: 1.4, fps: 4 },
+      { type: "caption", who: "Susie", text: "* Hey, where the hell are you going?!", t0: "9:00", t1: "9:05" },
+      { type: "caption", who: "Ralsei", text: "* That... we would be able to end the battle... here and now...", t0: "9:19", t1: "9:25" },
+      { type: "caption", who: "Ralsei", text: "* It's only beginning, isn't it...?", t0: "9:25", t1: "9:31" },
+      { type: "caption", who: "", text: "* (Her face contorted...)", t0: "9:35", t1: "9:39" },
+      { type: "fill", color: "#000000", t0: "9:50", t1: "9:58", a0: 0, a1: 1 }
+    ]
+  }
+};
+// ===== END CUTSCENE TIMELINES =====
+
+let keyed = null;   // copy of the sheet with near-black pixels made transparent (the sheet draws frames on black boxes)
+function getKeyed() {
+  if (keyed || !imgReady) return keyed;
+  const c = document.createElement("canvas"); c.width = img.naturalWidth; c.height = img.naturalHeight;
+  const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(img, 0, 0);
+  const d = x.getImageData(0, 0, c.width, c.height), a = d.data;
+  for (let i = 0; i < a.length; i += 4) if (a[i] < 14 && a[i + 1] < 14 && a[i + 2] < 14) a[i + 3] = 0;
+  x.putImageData(d, 0, 0); keyed = c; return keyed;
+}
+const cs = { key: null, t: 0, playing: true, speed: 1, videoUrl: null };
+const csSel = $("cutscene"), refVideo = $("refVideo");
+
+function parseClock(v) {
+  const m = /^(\d+):(\d+(?:\.\d+)?)$/.exec(v);
+  return m ? Number(m[1]) * 60 + Number(m[2]) : NaN;
+}
+function csTime(v, sc) {
+  if (typeof v === "number") return v;
+  const a = parseClock(v);
+  return Number.isFinite(a) ? a - parseClock(sc.videoStart) : 0;
+}
+function lerp(a, b, p) { return a + (b - a) * p; }
+
+function buildCutsceneDropdown() {
+  csSel.innerHTML = "";
+  const ph = document.createElement("option");
+  ph.value = ""; ph.textContent = "Cutscene ▾"; ph.disabled = true; ph.selected = true;
+  csSel.appendChild(ph);
+  for (const k of Object.keys(CUTSCENES)) {
+    const o = document.createElement("option"); o.value = k; o.textContent = k; csSel.appendChild(o);
+  }
+}
+function csDuration() { return cs.key ? CUTSCENES[cs.key].duration : 0; }
+
+function wrapText(ctx, text, maxW) {
+  const words = text.split(" "), lines = []; let line = "";
+  for (const w of words) {
+    const t = line ? line + " " + w : w;
+    if (ctx.measureText(t).width > maxW && line) { lines.push(line); line = w; } else line = t;
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+function renderCutscene() {
+  const sc = cs.key ? CUTSCENES[cs.key] : null;
+  sctx.clearRect(0, 0, stage.width, stage.height);
+  sctx.imageSmoothingEnabled = false;
+  sctx.fillStyle = "#000"; sctx.fillRect(0, 0, stage.width, stage.height);
+  if (!sc) { $("info").textContent = "Pick a cutscene"; return; }
+  const t = cs.t, missing = new Set();
+  let captionText = null;
+  for (const L of sc.layers) {
+    const t0 = csTime(L.t0, sc), t1 = csTime(L.t1, sc);
+    if (t < t0 || t > t1) continue;
+    const p = t1 > t0 ? (t - t0) / (t1 - t0) : 0;
+    const alpha = lerp(L.a0 ?? 1, L.a1 ?? L.a0 ?? 1, p);
+    if (L.type === "fill" || L.type === "flash") {
+      sctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+      sctx.fillStyle = L.color; sctx.fillRect(0, 0, stage.width, stage.height);
+    } else if (L.type === "line") {
+      sctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+      sctx.strokeStyle = L.color; sctx.lineWidth = L.width || 4;
+      sctx.beginPath(); sctx.moveTo(L.x0, L.y0); sctx.lineTo(L.x1, L.y1); sctx.stroke();
+    } else if (L.type === "sprite") {
+      const fr = live[L.anim] || [];
+      if (!imgReady) continue;
+      if (!fr.length) { missing.add(L.anim); continue; }
+      const list = L.frames && L.frames.length ? L.frames : fr.map((_, i) => i);
+      const steps = Math.floor((t - t0) * (L.fps || 8));
+      const pos = L.loop ? steps % list.length : Math.min(steps, list.length - 1);
+      const f = fr[list[pos] % fr.length];
+      if (!frameInSheet(f)) continue;
+      const s = L.scale || 2, dw = f.w * s, dh = f.h * s;
+      const x = lerp(L.x0, L.x1 ?? L.x0, p), y = lerp(L.y0, L.y1 ?? L.y0, p);
+      sctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+      sctx.save(); sctx.translate(x, y);
+      if (L.rot) sctx.rotate(L.rot * (t - t0));
+      if (L.flip) sctx.scale(-1, 1);
+      sctx.drawImage($("csKey").checked ? getKeyed() : img, f.x, f.y, f.w, f.h, -dw / 2, -dh / 2, dw, dh);
+      sctx.restore();
+    } else if (L.type === "caption") {
+      captionText = { who: L.who, text: L.text.slice(0, Math.max(0, Math.floor((t - t0) * 28))) };
+    }
+    sctx.globalAlpha = 1;
+  }
+  sctx.globalAlpha = 1;
+  if (captionText) {
+    const bx = 40, by = 290, bw = 560, bh = 90;
+    sctx.fillStyle = "#000"; sctx.fillRect(bx, by, bw, bh);
+    sctx.strokeStyle = "#fff"; sctx.lineWidth = 4; sctx.strokeRect(bx + 2, by + 2, bw - 4, bh - 4);
+    sctx.fillStyle = "#fff"; sctx.font = "16px monospace"; sctx.textBaseline = "top";
+    wrapText(sctx, captionText.text, bw - 32).slice(0, 3).forEach((ln, i) => sctx.fillText(ln, bx + 16, by + 14 + i * 22));
+    if (captionText.who) { sctx.fillStyle = "#9bd"; sctx.font = "12px monospace"; sctx.fillText(captionText.who, bx + 8, by - 16); }
+  }
+  const dur = sc.duration;
+  $("csTime").textContent = `${t.toFixed(1)} / ${dur.toFixed(1)} s`;
+  $("csSeek").value = String(Math.round(1000 * t / dur));
+  $("info").style.whiteSpace = "pre-line";
+  $("info").textContent = `${cs.key}\nvideo time ${fmtClock(parseClock(sc.videoStart) + t)}   speed ${cs.speed}x` +
+    (missing.size ? `\nNo frames set for: ${[...missing].join(", ")}` : "\nTimeline is an estimate, adjust CUTSCENES to tune");
+}
+function fmtClock(s) { const m = Math.floor(s / 60); return m + ":" + (s - m * 60).toFixed(1).padStart(4, "0"); }
+
+function syncVideo(forceSeek) {
+  if (!refVideo.src || refVideo.style.display === "none") return;
+  const sc = CUTSCENES[cs.key]; if (!sc) return;
+  const target = parseClock(sc.videoStart) + cs.t;
+  try {
+    if (forceSeek || Math.abs(refVideo.currentTime - target) > 0.4) refVideo.currentTime = target;
+    refVideo.playbackRate = cs.speed;
+    if (cs.playing && refVideo.paused) refVideo.play().catch(() => {});
+    if (!cs.playing && !refVideo.paused) refVideo.pause();
+  } catch (e) { console.warn("video sync failed", e); }
+}
+
+function stepCutscene(dt) {
+  if (!cs.key || !cs.playing) return;
+  cs.t += dt * cs.speed;
+  if (cs.t >= csDuration()) { cs.t = 0; syncVideo(true); }
+  syncVideo(false);
+}
+
+csSel.addEventListener("change", () => {
+  cs.key = csSel.value; cs.t = 0; cs.playing = true; $("csPlay").textContent = "Pause";
+  mode = "cutscene"; curKey = null; sel.selectedIndex = 0; syncVideo(true); renderCutscene();
+});
+sel.addEventListener("change", () => { mode = "anim"; cs.playing = false; syncVideo(false); csSel.selectedIndex = 0; $("csTime").textContent = ""; });
+$("csPlay").addEventListener("click", () => {
+  if (!cs.key) return; cs.playing = !cs.playing; $("csPlay").textContent = cs.playing ? "Pause" : "Play"; syncVideo(false); renderCutscene();
+});
+$("csRestart").addEventListener("click", () => { if (!cs.key) return; cs.t = 0; syncVideo(true); renderCutscene(); });
+$("csStep").addEventListener("click", () => {
+  if (!cs.key) return; cs.playing = false; $("csPlay").textContent = "Play"; cs.t = Math.min(csDuration(), cs.t + 0.5); syncVideo(true); renderCutscene();
+});
+$("csSeek").addEventListener("input", () => {
+  if (!cs.key) return; cs.t = csDuration() * Number($("csSeek").value) / 1000; syncVideo(true); renderCutscene();
+});
+$("csSpeed").addEventListener("change", () => { cs.speed = Number($("csSpeed").value) || 1; syncVideo(false); });
+$("csVideo").addEventListener("change", e => {
+  const f = e.target.files && e.target.files[0]; if (!f) return;
+  if (cs.videoUrl) URL.revokeObjectURL(cs.videoUrl);
+  cs.videoUrl = URL.createObjectURL(f); refVideo.src = cs.videoUrl; refVideo.style.display = "block";
+  $("refLabel").style.display = "block";
+  refVideo.addEventListener("loadedmetadata", () => syncVideo(true), { once: true });
+});
+
 // ---------- init ----------
 buildDropdown();
+buildCutsceneDropdown();
 loadSaved();
 refreshOptionLabels();
 draw();
