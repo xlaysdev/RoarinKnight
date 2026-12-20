@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Roaring Knight — Battle</title>
+<style>
+:root{color-scheme:dark;--gold:#f4d36b;--white:#f4f2ec}*{box-sizing:border-box}
+body{margin:0;background:#050509;color:var(--white);font:18px Georgia,serif;display:grid;place-items:center;min-height:100vh}
+#game{width:min(900px,96vw);background:#08080d;border:2px solid #777;padding:18px;box-shadow:0 0 35px #25202b}
+header{display:flex;justify-content:space-between;align-items:center;font:14px monospace;color:#aaa;gap:12px}
+#scene{height:330px;position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 85%,#24212a,#09090f 70%);border:1px solid #34313a;margin:12px 0}
+canvas{width:100%;height:100%;image-rendering:pixelated;display:block}
+#dialog{min-height:54px;padding:8px 4px;font-size:20px;line-height:1.4}
+#stats{display:flex;gap:22px;align-items:center;font:16px monospace;margin:8px 0}
+.hp{width:180px;height:13px;background:#4a151b;border:1px solid #aaa}.hp i{display:block;height:100%;width:100%;background:#f2cf52}
+#menu{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
+button{background:#09090d;border:2px solid #b9a65f;color:#f5d96f;padding:12px 8px;font:bold 18px Georgia;cursor:pointer}
+button:hover,button:focus{background:#332a18;color:#fff;outline:2px solid #fff;outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+#sub{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+#sub button{font-size:16px;flex:1}
+#hint{color:#999;font:12px monospace;margin-top:10px;text-align:center}
+@media(max-width:560px){#scene{height:270px}#menu{grid-template-columns:repeat(2,1fr)}#dialog{font-size:17px}}
+</style></head><body><main id="game">
+<header><b>ROARING KNIGHT</b><span id="phase">CHAPTER ??? · ENCOUNTER</span></header>
+<section id="scene"><canvas id="view" width="900" height="330"></canvas></section>
+<div id="stats"><span>KRIS</span><span id="hpText">HP 90 / 90</span><div class="hp"><i id="hpBar"></i></div><span id="turn">YOUR TURN</span></div>
+<div id="dialog" aria-live="polite">The Roaring Knight blocks your path.</div>
+<nav id="menu"><button data-act="fight">FIGHT</button><button data-act="act">ACT</button><button data-act="item">ITEM</button><button data-act="spare">SPARE</button></nav>
+<div id="sub"></div><div id="hint">ARROW KEYS / WASD TO MOVE · ENTER TO CONFIRM · ESC TO RETURN</div>
+</main>
+<script>
+const $=id=>document.getElementById(id),cv=$('view'),ctx=cv.getContext('2d');
+const sheet=new Image();sheet.src='knight_sheet.png';let sheetOK=false;sheet.onload=()=>{sheetOK=true;draw()};
+const F={
+ idle:[1676,183,98,85],turn:[[17,182,67,80],[91,182,67,80],[165,182,67,80],[239,182,67,80],[313,182,67,80],[387,182,67,80],[461,182,67,80],[535,182,67,80],[609,182,67,80],[683,182,67,80]],
+ droop:[[762,182,61,80],[830,182,61,80],[898,182,61,80],[966,182,61,80],[1039,182,61,80],[1107,182,61,80],[1175,182,61,80],[1243,182,61,80],[1311,182,61,80],[1379,182,61,80]],
+ roar:[[1314,293,98,91],[1419,293,87,83],[1513,293,87,83]],
+ laugh:[[533,1436,66,78],[606,1436,66,78],[684,1436,66,78],[757,1436,66,78],[830,1436,66,78]],
+ sword:[[17,1548,72,91],[96,1548,72,91],[175,1548,72,91],[254,1548,72,91],[333,1548,72,91],[412,1548,72,91],[491,1548,72,91],[570,1548,72,91],[649,1548,72,91],[728,1548,72,91]],
+ star:[[17,2129,62,62],[86,2129,62,62],[155,2129,62,62],[229,2129,62,62],[298,2129,62,62],[367,2129,62,62],[441,2129,62,62],[510,2129,62,62],[579,2129,62,62],[653,2129,62,62],[722,2129,62,62],[791,2129,62,62],[865,2129,62,62],[934,2129,62,62],[1003,2129,62,62],[1077,2129,62,62],[1146,2129,62,62],[1215,2129,62,62],[1289,2129,62,62]]
+};
+let state='intro',hp=90,maxhp=90,enemy=260,mercy=0,phase=1,menuIndex=0,subIndex=0,bullets=[],heart={x:450,y:235,r:9},keys={},last=0,elapsed=0,attackTimer=0,pattern=0,anim='idle',animFrame=0,animClock=0,damageFlash=0,dialog='The Roaring Knight blocks your path.';
+function say(t){dialog=t;$('dialog').textContent=t}
+function stats(){$('hpText').textContent='HP '+hp+' / '+maxhp;$('hpBar').style.width=(hp/maxhp*100)+'%';$('turn').textContent=state==='dodge'?'DODGE!':'YOUR TURN';$('phase').textContent='PHASE '+phase+' · '+(enemy>0?'THE ROARING KNIGHT':'VICTORY')}
+function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
+function sprite(fr,x,y,w,h){if(!sheetOK)return;ctx.imageSmoothingEnabled=false;ctx.drawImage(sheet,fr[0],fr[1],fr[2],fr[3],x-w/2,y-h,w,h)}
+function draw(){
+ ctx.clearRect(0,0,900,330);ctx.fillStyle='#08080e';ctx.fillRect(0,0,900,330);
+ // distant dark fountain silhouettes
+ for(let i=0;i<7;i++){ctx.fillStyle='#171322';ctx.beginPath();ctx.moveTo(i*155-20,270);ctx.lineTo(i*155+45,95+(i%3)*28);ctx.lineTo(i*155+110,270);ctx.fill()}
+ ctx.fillStyle='#b8a0d2';ctx.font='14px monospace';ctx.fillText('✦',80,55);ctx.fillText('✧',800,80);
+ let fr=F.idle;if(anim==='turn')fr=F.turn[Math.floor(animFrame)%F.turn.length];if(anim==='droop')fr=F.droop[Math.floor(animFrame)%F.droop.length];if(anim==='roar')fr=F.roar[Math.floor(animFrame)%F.roar.length];if(anim==='laugh')fr=F.laugh[Math.floor(animFrame)%F.laugh.length];if(anim==='sword')fr=F.sword[Math.floor(animFrame)%F.sword.length];
+ sprite(fr,450,215,Math.max(90,fr[2]*1.65),Math.max(100,fr[3]*1.65));
+ if(state==='dodge'){
+  ctx.strokeStyle='#eee';ctx.lineWidth=3;ctx.strokeRect(205,190,490,115);
+  bullets.forEach(b=>{ctx.save();ctx.translate(b.x,b.y);ctx.rotate(b.a||0);if(b.kind==='sword'){rect(-5,-20,10,40,'#dce6ff');rect(-12,12,24,4,'#a6b9ed')}else{ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(0,0,b.r,0,Math.PI*2);ctx.fill()}ctx.restore()});
+  ctx.fillStyle='#ff334f';ctx.beginPath();ctx.moveTo(heart.x,heart.y-10);ctx.lineTo(heart.x+9,heart.y);ctx.lineTo(heart.x,heart.y+10);ctx.lineTo(heart.x-9,heart.y);ctx.closePath();ctx.fill();
+ } else if(state==='fight'){
+  ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.strokeRect(230,245,440,18);ctx.fillStyle='#e7d17b';ctx.fillRect(230,245,Math.max(0,enemy/260*440),18);ctx.fillStyle='#fff';ctx.font='14px monospace';ctx.fillText('KNIGHT',230,235)
+ }
+ if(damageFlash>0){ctx.fillStyle='rgba(255,40,40,.18)';ctx.fillRect(0,0,900,330)}
+}
+function setState(s){state=s;stats();renderMenu();draw()}
+function renderMenu(){let buttons=[...document.querySelectorAll('#menu button')];buttons.forEach((b,i)=>{b.disabled=state!=='menu';b.style.borderColor=i===menuIndex&&state==='menu'?'#fff':'#b9a65f'});$('sub').innerHTML=''}
+function menu(){setState('menu');say('What will Kris do?')}
+function options(items,cb){$('sub').innerHTML='';items.forEach((t,i)=>{let b=document.createElement('button');b.textContent=t;b.onclick=()=>cb(i);$('sub').appendChild(b)})}
+function fight(){setState('fight');say('Time your strike! Press ENTER when the marker reaches the center.');let t=0;let bar=setInterval(()=>{if(state!=='fight'){clearInterval(bar);return}t=(t+1)%100;ctx.clearRect(230,245,440,18);ctx.fillStyle='#ddd';ctx.fillRect(230,245,440,18);ctx.fillStyle='#333';ctx.fillRect(435,245,30,18);ctx.fillStyle='#e7d17b';ctx.fillRect(230+t*4.4,241,5,26);window.fightPos=t},18);window.fightInterval=bar}
+function strike(){clearInterval(window.fightInterval);let quality=Math.abs((window.fightPos||0)-50);let dmg=quality<5?65:quality<13?42:quality<24?22:8;enemy=Math.max(0,enemy-dmg);say('Kris strikes! '+dmg+' damage.');anim='turn';animFrame=0;if(enemy<=0){setTimeout(win,700)}else{if(enemy<130&&phase===1){phase=2;anim='roar';say('The Knight roars. The battle changes.')}setTimeout(enemyTurn,900)}stats();setState(enemy<=0?'win':'message')}
+function act(){setState('act');say('Choose an action.');options(['Check','Observe','Call out','Back'],i=>{if(i===3)return menu();if(i===0){say('ROARING KNIGHT — ATK 18 DEF 12. A silent figure, carrying an impossible weight.');}if(i===1){mercy+=12;say('The Knight watches without moving. MERCY increased.');}if(i===2){mercy+=8;say('You call to the Knight. Its posture shifts slightly.');}setTimeout(enemyTurn,900)})}
+function item(){setState('item');say('Choose an item.');options(['Dark Candy · heal 30 HP','Manual · heal 15 HP','Back'],i=>{if(i===2)return menu();let heal=i===0?30:15;hp=Math.min(maxhp,hp+heal);stats();say('Kris used an item. HP restored by '+heal+'.');setTimeout(enemyTurn,800)})}
+function spare(){if(mercy>=100||enemy<45){win(true);return}mercy+=15;say('Kris tried to SPARE. The Knight is not ready.');setTimeout(enemyTurn,900)}
+function enemyTurn(){if(hp<=0)return lose();pattern=(pattern+1)%3;bullets=[];heart={x:450,y:245,r:9};attackTimer=0;setState('dodge');say(['Dodge the Knight’s starfire!','Swords descend from the darkness!','A sweeping barrage approaches!'][pattern]);let n=pattern===0?16:pattern===1?9:22;for(let i=0;i<n;i++){let x=pattern===1?250+i*50:230+Math.random()*440;let y=pattern===0?175-Math.random()*80:pattern===1?170:190-Math.random()*60;bullets.push({x,y,vx:pattern===1?(Math.random()-.5)*1.2:(Math.random()-.5)*1.8,vy:pattern===1?2.4:1.5+Math.random()*1.4,r:pattern===0?7:5,a:Math.random()*6,kind:pattern===1?'sword':'star'})}setTimeout(()=>{if(state==='dodge'){setState('menu');say('You survived the attack. What will Kris do?')}},5200)}
+function win(spared=false){enemy=0;setState('win');say(spared?'The Knight lowers its sword. You were spared.':'The Knight falls silent. The path forward opens.');$('menu').innerHTML='<button id="again">PLAY AGAIN</button>'; $('again').onclick=reset}
+function lose(){setState('lose');say('Kris could not continue. The battle is over.');$('menu').innerHTML='<button id="again">TRY AGAIN</button>';$('again').onclick=reset}
+function reset(){hp=90;enemy=260;mercy=0;phase=1;anim='idle';$('menu').innerHTML='<button data-act="fight">FIGHT</button><button data-act="act">ACT</button><button data-act="item">ITEM</button><button data-act="spare">SPARE</button>';document.querySelectorAll('#menu button').forEach(b=>b.onclick=()=>({fight,act,item,spare}[b.dataset.act])());menu()}
+document.querySelectorAll('#menu button').forEach(b=>b.onclick=()=>({fight,act,item,spare}[b.dataset.act])());
+function update(dt){if(state==='dodge'){let speed=190;if(keys.ArrowLeft||keys.a)heart.x-=speed*dt;if(keys.ArrowRight||keys.d)heart.x+=speed*dt;if(keys.ArrowUp||keys.w)heart.y-=speed*dt;if(keys.ArrowDown||keys.s)heart.y+=speed*dt;heart.x=Math.max(218,Math.min(682,heart.x));heart.y=Math.max(202,Math.min(293,heart.y));bullets.forEach(b=>{b.x+=b.vx*dt*60;b.y+=b.vy*dt*60;b.a+=dt*2;if(Math.hypot(b.x-heart.x,b.y-heart.y)<b.r+8){hp=Math.max(0,hp-6);b.y=400;damageFlash=.15;stats();if(!hp)lose()}});bullets=bullets.filter(b=>b.y<330&&b.x>190&&b.x<710)}if(damageFlash>0)damageFlash-=dt;animClock+=dt;if(animClock>.11){animClock=0;animFrame++}draw()}
+function loop(t){let dt=Math.min(.04,(t-last)/1000||0);last=t;update(dt);requestAnimationFrame(loop)}
+document.addEventListener('keydown',e=>{keys[e.key]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();if(e.key==='Escape'&&state!=='dodge')menu();if(e.key==='Enter'){if(state==='fight')strike();else if(state==='intro')menu()}});
+document.addEventListener('keyup',e=>keys[e.key]=false);
+menu();say('The Roaring Knight blocks your path. Choose your action.');requestAnimationFrame(loop);
+</script></body></html>
