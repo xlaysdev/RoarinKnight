@@ -36,6 +36,16 @@
 </div>
 
 <canvas id="stage" width="640" height="400"></canvas>
+<div class="bar" id="dlbar">
+  <span style="color:#9bd">Download:</span>
+  <label>Scale <select id="expScale"><option value="1">1x</option><option value="2">2x</option><option value="4" selected>4x</option><option value="8">8x</option></select></label>
+  <button id="dlFrame">Current frame (PNG)</button>
+  <button id="dlStrip">Animation strip (PNG)</button>
+  <button id="dlZip">Animation frames (ZIP)</button>
+  <button id="dlAll">Every animation (ZIP)</button>
+  <a href="knight_sheet.png" download="knight_sheet.png" style="color:#9bd">Full sheet (PNG)</a>
+</div>
+
 <div id="info"></div>
 <div id="status"></div>
 
@@ -447,6 +457,131 @@ $("resetAll").addEventListener("click", () => {
   try { localStorage.removeItem(STORE_KEY); } catch (e) {}
   live = JSON.parse(JSON.stringify(FRAMES)); frameIdx = 0;
   refreshOptionLabels(); renderSheet(); draw(); setStatus("Saved edits cleared; back to FRAMES defaults.");
+});
+
+// ---------- downloads ----------
+// Exports are cropped from the sheet with nearest-neighbour scaling. Pixels keep the sheet's own alpha,
+// so frames drawn on a black box background export with that black background.
+const CRC_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1); t[n] = c >>> 0; }
+  return t;
+})();
+function crc32(u8) {
+  let c = 0xFFFFFFFF;
+  for (let i = 0; i < u8.length; i++) c = CRC_TABLE[(c ^ u8[i]) & 255] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+function makeZip(files) {                      // store-only ZIP: files = [{name, data: Uint8Array}]
+  const enc = new TextEncoder(), parts = [], central = [];
+  let offset = 0;
+  for (const f of files) {
+    const nm = enc.encode(f.name), crc = crc32(f.data), size = f.data.length;
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true);
+    lh.setUint16(8, 0, true); lh.setUint16(10, 0, true); lh.setUint16(12, 0x21, true);
+    lh.setUint32(14, crc, true); lh.setUint32(18, size, true); lh.setUint32(22, size, true);
+    lh.setUint16(26, nm.length, true); lh.setUint16(28, 0, true);
+    parts.push(new Uint8Array(lh.buffer), nm, f.data);
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true);
+    ch.setUint16(10, 0, true); ch.setUint16(12, 0, true); ch.setUint16(14, 0x21, true);
+    ch.setUint32(16, crc, true); ch.setUint32(20, size, true); ch.setUint32(24, size, true);
+    ch.setUint16(28, nm.length, true); ch.setUint32(42, offset, true);
+    central.push(new Uint8Array(ch.buffer), nm);
+    offset += 30 + nm.length + size;
+  }
+  let cdSize = 0; for (const c of central) cdSize += c.length;
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true);
+  end.setUint32(12, cdSize, true); end.setUint32(16, offset, true);
+  return new Blob([...parts, ...central, new Uint8Array(end.buffer)], { type: "application/zip" });
+}
+function safeName(s) { return String(s).replace(/[^\w .-]+/g, "_").replace(/\s+/g, " ").trim() || "unnamed"; }
+function expScale() { return Math.max(1, Math.floor(Number($("expScale").value) || 1)); }
+function frameInSheet(f) { return f && f.x + f.w <= img.naturalWidth && f.y + f.h <= img.naturalHeight; }
+function cropCanvas(f, s) {
+  const c = document.createElement("canvas");
+  c.width = f.w * s; c.height = f.h * s;
+  const x = c.getContext("2d"); x.imageSmoothingEnabled = false;
+  x.drawImage(img, f.x, f.y, f.w, f.h, 0, 0, c.width, c.height);
+  return c;
+}
+function canvasBlob(c) {
+  return new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error("toBlob returned null")), "image/png"));
+}
+async function blobBytes(b) { return new Uint8Array(await b.arrayBuffer()); }
+function saveBlob(blob, name) {
+  const a = document.createElement("a"), u = URL.createObjectURL(blob);
+  a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(u), 3000);
+}
+function exportFail(e) {
+  console.warn(e);
+  setStatus("Export failed: " + e.message + ". If you opened this page from disk, serve it over http(s) (GitHub Pages works) or load the PNG with the Load PNG picker.");
+}
+function currentFrames() {
+  if (!imgReady) { setStatus("Load the sheet first."); return null; }
+  if (!curKey) { setStatus("Pick an animation first."); return null; }
+  const fr = (live[curKey] || []).filter(frameInSheet);
+  if (!fr.length) { setStatus("This animation has no valid frames."); return null; }
+  return fr;
+}
+$("dlFrame").addEventListener("click", async () => {
+  const fr = currentFrames(); if (!fr) return;
+  try {
+    const i = Math.min(frameIdx, fr.length - 1), s = expScale();
+    saveBlob(await canvasBlob(cropCanvas(fr[i], s)), safeName(curKey) + " frame " + String(i + 1).padStart(3, "0") + " " + s + "x.png");
+    setStatus("Saved frame " + (i + 1) + " of " + fr.length + ".");
+  } catch (e) { exportFail(e); }
+});
+$("dlStrip").addEventListener("click", async () => {
+  const fr = currentFrames(); if (!fr) return;
+  try {
+    const s = expScale(), cw = Math.max(...fr.map(f => f.w)) * s, ch = Math.max(...fr.map(f => f.h)) * s;
+    if (cw * fr.length > 32000 || ch > 32000) { setStatus("Strip would be too large at " + s + "x; pick a smaller scale."); return; }
+    const c = document.createElement("canvas"); c.width = cw * fr.length; c.height = ch;
+    const x = c.getContext("2d"); x.imageSmoothingEnabled = false;
+    fr.forEach((f, i) => x.drawImage(img, f.x, f.y, f.w, f.h, i * cw + Math.floor((cw - f.w * s) / 2), Math.floor((ch - f.h * s) / 2), f.w * s, f.h * s));
+    saveBlob(await canvasBlob(c), safeName(curKey) + " strip " + fr.length + "f " + cw + "x" + ch + " cells " + s + "x.png");
+    setStatus("Saved strip: " + fr.length + " frames, each cell " + cw + "x" + ch + "px, frames centered in cells.");
+  } catch (e) { exportFail(e); }
+});
+async function zipFor(keys, withFolders) {
+  const files = [], meta = {}, s = expScale();
+  for (const k of keys) {
+    const fr = (live[k] || []).filter(frameInSheet);
+    if (!fr.length) continue;
+    const [g, n] = k.split(": ");
+    const folder = withFolders ? safeName(GROUP_LABELS[g] || g) + "/" + safeName(n) + "/" : "";
+    for (let i = 0; i < fr.length; i++) {
+      const b = await canvasBlob(cropCanvas(fr[i], s));
+      files.push({ name: folder + safeName(n) + " " + String(i + 1).padStart(3, "0") + ".png", data: await blobBytes(b) });
+    }
+    meta[k] = fr;
+  }
+  if (!files.length) return null;
+  files.push({ name: "frames.json", data: new TextEncoder().encode(JSON.stringify({ sheet: "knight_sheet.png", scale: s, frames: meta }, null, 1)) });
+  return { blob: makeZip(files), count: files.length - 1 };
+}
+$("dlZip").addEventListener("click", async () => {
+  if (!currentFrames()) return;
+  try {
+    setStatus("Building ZIP...");
+    const z = await zipFor([curKey], false);
+    saveBlob(z.blob, safeName(curKey) + " " + expScale() + "x.zip");
+    setStatus("Saved ZIP with " + z.count + " frames plus frames.json.");
+  } catch (e) { exportFail(e); }
+});
+$("dlAll").addEventListener("click", async () => {
+  if (!imgReady) { setStatus("Load the sheet first."); return; }
+  try {
+    setStatus("Building ZIP of every animation...");
+    const z = await zipFor(Object.keys(live), true);
+    if (!z) { setStatus("No frames to export."); return; }
+    saveBlob(z.blob, "Roaring Knight all animations " + expScale() + "x.zip");
+    setStatus("Saved ZIP with " + z.count + " frames, grouped in folders, plus frames.json.");
+  } catch (e) { exportFail(e); }
 });
 
 // ---------- init ----------
