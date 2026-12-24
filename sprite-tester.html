@@ -634,83 +634,84 @@ const CUTSCENES = {
     layers: [
       { type: "fill", color: "#000000", t0: 0, t1: 52 },
 
-      // The white Roaring Knight flickers before its image splits outward.
+      // The Knight flashes white, then the copies peel away from the centre.
       { type: "sprite", anim: "Ch3: Roaring", frames: [0, 1, 2], fps: 8, loop: true, silhouette: "#ffffff", x0: 480, y0: 112, scale: 1.12, a0: 0.95, a1: 0.95, t0: "6:08", t1: "6:13" },
-      { type: "sprite", anim: "Ch3: Roaring", frames: [0, 1, 2], fps: 8, loop: true, silhouette: "#ffffff", x0: 480, y0: 112, x1: 345, y1: 28, scale: 1.12, a0: 0.9, a1: 0, t0: "6:11.4", t1: "6:13.2" },
-      { type: "sprite", anim: "Ch3: Roaring", frames: [0, 1, 2], fps: 8, loop: true, silhouette: "#ffffff", x0: 480, y0: 112, x1: 565, y1: 26, scale: 1.12, a0: 0.9, a1: 0, t0: "6:11.4", t1: "6:13.2" },
-      { type: "sprite", anim: "Ch3: Roaring", frames: [0, 1, 2], fps: 8, loop: true, silhouette: "#ffffff", x0: 480, y0: 112, x1: 570, y1: 205, scale: 1.12, a0: 0.88, a1: 0, t0: "6:11.4", t1: "6:13.2" },
-      { type: "sprite", anim: "Ch3: Roaring", frames: [0, 1, 2], fps: 8, loop: true, silhouette: "#ffffff", x0: 480, y0: 112, x1: 390, y1: 220, scale: 1.12, a0: 0.88, a1: 0, t0: "6:11.4", t1: "6:13.2" },
-      { type: "sprite", anim: "Ch3: Roaring", frames: [0, 1, 2], fps: 8, loop: true, silhouette: "#ffffff", x0: 480, y0: 112, x1: 480, y1: -25, scale: 1.12, a0: 0.9, a1: 0, t0: "6:11.4", t1: "6:13.2" },
+      ...Array.from({ length: 8 }, (_, i) => {
+        const angle = (Math.PI * 2 * i) / 8;
+        return {
+          type: "sprite", anim: "Ch3: Roaring", frames: [0, 1, 2], fps: 8, loop: true,
+          silhouette: "#ffffff", x0: 480, y0: 112,
+          x1: 480 + Math.cos(angle) * 190, y1: 112 + Math.sin(angle) * 155,
+          scale: 1.12, a0: 0.92, a1: 0,
+          t0: "6:11.25", t1: "6:13.2"
+        };
+      }),
 
-      // The battle image fades away; the heart is left against black for a beat.
+      // Fade to black before the dark, filled Knight drops into the centre.
       { type: "fill", color: "#000000", a0: 0, a1: 1, t0: "6:13", t1: "6:15.4" },
+      { type: "line", x0: 321, y0: 55, x1: 321, y1: 355, color: "#d8d8e8", width: 4, a0: 0, a1: 0.22, t0: "6:15.5", t1: "6:18.2" },
 
-      // The actual Bullet Flow sheet animation forms the coloured, moving backdrop.
-      { type: "circle", color: "#8d101b", x0: 321, y0: 105, r0: 30, r1: 285, a0: 0.04, a1: 0.28, t0: "6:18", t1: "6:21.5" },
-      { type: "circle", color: "#6b238d", x0: 321, y0: 105, r0: 30, r1: 285, a0: 0.04, a1: 0.3, t0: "6:21.5", t1: "6:26.5" },
-      { type: "circle", color: "#173a9c", x0: 321, y0: 105, r0: 30, r1: 285, a0: 0.04, a1: 0.3, t0: "6:26.5", t1: "6:31" },
-      { type: "circle", color: "#941526", x0: 321, y0: 105, r0: 30, r1: 285, a0: 0.04, a1: 0.3, t0: "6:31", t1: "6:34" },
-      { type: "circle", color: "#57207f", x0: 321, y0: 105, r0: 30, r1: 285, a0: 0.04, a1: 0.32, t0: "6:34", t1: "6:36.5" },
-      { type: "circle", color: "#183b9d", x0: 321, y0: 105, r0: 30, r1: 285, a0: 0.04, a1: 0.3, t0: "6:36.5", t1: "6:38" },
-      { type: "sprite", anim: "VFX: Bullet flow", frames: [0, 1, 2], fps: 5, loop: true, x0: 321, y0: 180, scale: 2.15, a0: 0.68, a1: 0.72, t0: "6:18", t1: "6:38" },
+      // Slow colour pulses behind the Knight.
+      { type: "fill", color: "#8d101b", a0: 0, a1: 0.30, t0: "6:18", t1: "6:21.5" },
+      { type: "fill", color: "#6b238d", a0: 0, a1: 0.30, t0: "6:21.5", t1: "6:26.5" },
+      { type: "fill", color: "#173a9c", a0: 0, a1: 0.30, t0: "6:26.5", t1: "6:31" },
+      { type: "fill", color: "#941526", a0: 0, a1: 0.32, t0: "6:31", t1: "6:34" },
+      { type: "fill", color: "#57207f", a0: 0, a1: 0.32, t0: "6:34", t1: "6:36.5" },
+      { type: "fill", color: "#183b9d", a0: 0, a1: 0.30, t0: "6:36.5", t1: "6:38" },
 
-      // Four staggered streams of small star shapes curl around the Knight.
-      { type: "sprite", anim: "Bullets: Star Bullets", frames: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13], fps: 10, loop: true, scale: 0.68, rot: 0.22, spiral: { cx: 321, cy: 105, r0: 405, r1: 68, turns: 0.30, angle: 0.000 }, a0: 0, a1: 0.92, t0: "6:18", t1: "6:36.4" },
-      { type: "sprite", anim: "Bullets: Star Bullets", frames: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13], fps: 10, loop: true, scale: 0.79, rot: 0.22, spiral: { cx: 321, cy: 105, r0: 357, r1: 78, turns: 0.39, angle: 0.130 }, a0: 0, a1: 0.92, t0: "6:18", t1: "6:36.4" },
-      { type: "sprite", anim: "Bullets: Star Bullets", frames: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13], fps: 10, loop: true, scale: 0.90, rot: 0.22, spiral: { cx: 321, cy: 105, r0: 309, r1: 88, turns: 0.30, angle: 0.260 }, a0: 0, a1: 0.92, t0: "6:18", t1: "6:36.4" },
-      { type: "sprite", anim: "Bullets: Star Bullets", frames: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13], fps: 10, loop: true, scale: 0.68, rot: 0.22, spiral: { cx: 321, cy: 105, r0: 261, r1: 98, turns: 0.39, angle: 0.390 }, a0: 0, a1: 0.92, t0: "6:18", t1: "6:36.4" },
-      { type: "sprite", anim: "Bullets: Star Bullets", frames: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13], fps: 10, loop: true, scale: 0.79, rot: 0.22, spiral: { cx: 321, cy: 105, r0: 213, r1: 108, turns: 0.30, angle: 0.520 }, a0: 0, a1: 0.92, t0: "6:18", t1: "6:36.4" },
-      { type: "sprite", anim: "Bullets: Star Bullets", frames: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13], fps: 10, loop: true, scale: 0.90, rot: 0.22, spiral: { cx: 321, cy: 105, r0: 165, r1: 118, turns: 0.39, angle: 0.650 }, a0: 0, a1: 0.92, t0: "6:18", t1: "6:36.4" },
-      { type: "sprite", anim: "Bullets: Star Bullets", frames: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13], fps: 10, loop: true, scale: 0.68, rot: -0.22, spiral: { cx: 321, cy: 105, r0: 405, r1: 68, turns: -0.38, angle: 1.751 }, a0: 0, a1: 0.92, t0: "6:18", t1: "6:36.4" },
-      { type: "sprite", anim: "Bullets: Star Bullets", frames: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13], fps: 10, loop: true, scale: 0.79, rot: -0.22, spiral: { cx: 321, cy: 105, r0: 357, r1: 78, turns: -0.29, angle: 1.881 }, a0: 0, a1: 0.92, t0: "6:18", t1: "6:36.4" },
-      { type: "sprite", anim: "Bullets: Star Bullets", frames: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13], fps: 10, loop: true, scale: 0.90, rot: -0.22, spiral: { cx: 321, cy: 105, r0: 309, r1: 88, turns: -0.38, angle: 2.011 }, a0: 0, a1: 0.92, t0: "6:18", t1: "6:36.4" },
-      { type: "sprite", anim: "Bullets: Star Bullets", frames: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13], fps: 10, loop: true, scale: 0.68, rot: -0.22, spiral: { cx: 321, cy: 105, r0: 261, r1: 98, turns: -0.29, angle: 2.141 }, a0: 0, a1: 0.92, t0: "6:18", t1: "6:36.4" },
-      { type: "sprite", anim: "Bullets: Star Bullets", frames: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13], fps: 10, loop: true, scale: 0.79, rot: -0.22, spiral: { cx: 321, cy: 105, r0: 213, r1: 108, turns: -0.38, angle: 2.271 }, a0: 0, a1: 0.92, t0: "6:18", t1: "6:36.4" },
-      { type: "sprite", anim: "Bullets: Star Bullets", frames: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13], fps: 10, loop: true, scale: 0.90, rot: -0.22, spiral: { cx: 321, cy: 105, r0: 165, r1: 118, turns: -0.29, angle: 2.401 }, a0: 0, a1: 0.92, t0: "6:18", t1: "6:36.4" },
-      { type: "sprite", anim: "Bullets: Star Bullets", frames: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13], fps: 10, loop: true, scale: 0.68, rot: 0.22, spiral: { cx: 321, cy: 105, r0: 405, r1: 68, turns: 0.30, angle: 3.142 }, a0: 0, a1: 0.92, t0: "6:18", t1: "6:36.4" },
-      { type: "sprite", anim: "Bullets: Star Bullets", frames: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13], fps: 10, loop: true, scale: 0.79, rot: 0.22, spiral: { cx: 321, cy: 105, r0: 357, r1: 78, turns: 0.39, angle: 3.272 }, a0: 0, a1: 0.92, t0: "6:18", t1: "6:36.4" },
-      { type: "sprite", anim: "Bullets: Star Bullets", frames: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13], fps: 10, loop: true, scale: 0.90, rot: 0.22, spiral: { cx: 321, cy: 105, r0: 309, r1: 88, turns: 0.30, angle: 3.402 }, a0: 0, a1: 0.92, t0: "6:18", t1: "6:36.4" },
-      { type: "sprite", anim: "Bullets: Star Bullets", frames: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13], fps: 10, loop: true, scale: 0.68, rot: 0.22, spiral: { cx: 321, cy: 105, r0: 261, r1: 98, turns: 0.39, angle: 3.532 }, a0: 0, a1: 0.92, t0: "6:18", t1: "6:36.4" },
-      { type: "sprite", anim: "Bullets: Star Bullets", frames: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13], fps: 10, loop: true, scale: 0.79, rot: 0.22, spiral: { cx: 321, cy: 105, r0: 213, r1: 108, turns: 0.30, angle: 3.662 }, a0: 0, a1: 0.92, t0: "6:18", t1: "6:36.4" },
-      { type: "sprite", anim: "Bullets: Star Bullets", frames: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13], fps: 10, loop: true, scale: 0.90, rot: 0.22, spiral: { cx: 321, cy: 105, r0: 165, r1: 118, turns: 0.39, angle: 3.792 }, a0: 0, a1: 0.92, t0: "6:18", t1: "6:36.4" },
-      { type: "sprite", anim: "Bullets: Star Bullets", frames: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13], fps: 10, loop: true, scale: 0.68, rot: -0.22, spiral: { cx: 321, cy: 105, r0: 405, r1: 68, turns: -0.38, angle: 4.892 }, a0: 0, a1: 0.92, t0: "6:18", t1: "6:36.4" },
-      { type: "sprite", anim: "Bullets: Star Bullets", frames: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13], fps: 10, loop: true, scale: 0.79, rot: -0.22, spiral: { cx: 321, cy: 105, r0: 357, r1: 78, turns: -0.29, angle: 5.022 }, a0: 0, a1: 0.92, t0: "6:18", t1: "6:36.4" },
-      { type: "sprite", anim: "Bullets: Star Bullets", frames: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13], fps: 10, loop: true, scale: 0.90, rot: -0.22, spiral: { cx: 321, cy: 105, r0: 309, r1: 88, turns: -0.38, angle: 5.152 }, a0: 0, a1: 0.92, t0: "6:18", t1: "6:36.4" },
-      { type: "sprite", anim: "Bullets: Star Bullets", frames: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13], fps: 10, loop: true, scale: 0.68, rot: -0.22, spiral: { cx: 321, cy: 105, r0: 261, r1: 98, turns: -0.29, angle: 5.282 }, a0: 0, a1: 0.92, t0: "6:18", t1: "6:36.4" },
-      { type: "sprite", anim: "Bullets: Star Bullets", frames: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13], fps: 10, loop: true, scale: 0.79, rot: -0.22, spiral: { cx: 321, cy: 105, r0: 213, r1: 108, turns: -0.38, angle: 5.412 }, a0: 0, a1: 0.92, t0: "6:18", t1: "6:36.4" },
-      { type: "sprite", anim: "Bullets: Star Bullets", frames: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13], fps: 10, loop: true, scale: 0.90, rot: -0.22, spiral: { cx: 321, cy: 105, r0: 165, r1: 118, turns: -0.29, angle: 5.542 }, a0: 0, a1: 0.92, t0: "6:18", t1: "6:36.4" },
+      // Four dense, counter-flowing spiral bands made from the sheet's actual Star Bullets.
+      ...Array.from({ length: 4 * 18 }, (_, i) => {
+        const lane = Math.floor(i / 18);
+        const n = i % 18;
+        const direction = lane % 2 === 0 ? 1 : -1;
+        const startAngle = (Math.PI * 2 * n) / 18 + lane * 0.42;
+        const startRadius = 95 + lane * 36 + (n % 3) * 13;
+        const endRadius = 355 - lane * 34 - (n % 4) * 12;
+        return {
+          type: "sprite", anim: "Bullets: Star Bullets",
+          frames: Array.from({ length: 19 }, (_, k) => k),
+          fps: 12, loop: true,
+          scale: 0.28 + (n % 4) * 0.055,
+          rot: direction * 0.18,
+          spiral: {
+            cx: 321, cy: 105,
+            r0: startRadius, r1: endRadius,
+            turns: direction * (0.48 + (lane % 2) * 0.12),
+            angle: startAngle
+          },
+          a0: 0.10, a1: 0.92,
+          t0: "6:18", t1: "6:36.4"
+        };
+      }),
 
-      // The streams break into a dense field of smaller fragments before the slash.
-      { type: "sprite", anim: "Bullets: Star Bullets", frames: [8, 9, 10, 11, 12, 13], fps: 14, loop: true, scale: 0.48, spiral: { cx: 321, cy: 105, r0: 130, r1: 205, turns: 0.10, angle: 0.000 }, a0: 0.05, a1: 0.95, t0: "6:35.8", t1: "6:38" },
-      { type: "sprite", anim: "Bullets: Star Bullets", frames: [8, 9, 10, 11, 12, 13], fps: 14, loop: true, scale: 0.60, spiral: { cx: 321, cy: 105, r0: 172, r1: 247, turns: -0.10, angle: 0.314 }, a0: 0.05, a1: 0.95, t0: "6:35.8", t1: "6:38" },
-      { type: "sprite", anim: "Bullets: Star Bullets", frames: [8, 9, 10, 11, 12, 13], fps: 14, loop: true, scale: 0.72, spiral: { cx: 321, cy: 105, r0: 214, r1: 289, turns: 0.10, angle: 0.628 }, a0: 0.05, a1: 0.95, t0: "6:35.8", t1: "6:38" },
-      { type: "sprite", anim: "Bullets: Star Bullets", frames: [8, 9, 10, 11, 12, 13], fps: 14, loop: true, scale: 0.48, spiral: { cx: 321, cy: 105, r0: 256, r1: 331, turns: -0.10, angle: 0.942 }, a0: 0.05, a1: 0.95, t0: "6:35.8", t1: "6:38" },
-      { type: "sprite", anim: "Bullets: Star Bullets", frames: [8, 9, 10, 11, 12, 13], fps: 14, loop: true, scale: 0.60, spiral: { cx: 321, cy: 105, r0: 130, r1: 205, turns: 0.10, angle: 1.257 }, a0: 0.05, a1: 0.95, t0: "6:35.8", t1: "6:38" },
-      { type: "sprite", anim: "Bullets: Star Bullets", frames: [8, 9, 10, 11, 12, 13], fps: 14, loop: true, scale: 0.72, spiral: { cx: 321, cy: 105, r0: 172, r1: 247, turns: -0.10, angle: 1.571 }, a0: 0.05, a1: 0.95, t0: "6:35.8", t1: "6:38" },
-      { type: "sprite", anim: "Bullets: Star Bullets", frames: [8, 9, 10, 11, 12, 13], fps: 14, loop: true, scale: 0.48, spiral: { cx: 321, cy: 105, r0: 214, r1: 289, turns: 0.10, angle: 1.885 }, a0: 0.05, a1: 0.95, t0: "6:35.8", t1: "6:38" },
-      { type: "sprite", anim: "Bullets: Star Bullets", frames: [8, 9, 10, 11, 12, 13], fps: 14, loop: true, scale: 0.60, spiral: { cx: 321, cy: 105, r0: 256, r1: 331, turns: -0.10, angle: 2.199 }, a0: 0.05, a1: 0.95, t0: "6:35.8", t1: "6:38" },
-      { type: "sprite", anim: "Bullets: Star Bullets", frames: [8, 9, 10, 11, 12, 13], fps: 14, loop: true, scale: 0.72, spiral: { cx: 321, cy: 105, r0: 130, r1: 205, turns: 0.10, angle: 2.513 }, a0: 0.05, a1: 0.95, t0: "6:35.8", t1: "6:38" },
-      { type: "sprite", anim: "Bullets: Star Bullets", frames: [8, 9, 10, 11, 12, 13], fps: 14, loop: true, scale: 0.48, spiral: { cx: 321, cy: 105, r0: 172, r1: 247, turns: -0.10, angle: 2.827 }, a0: 0.05, a1: 0.95, t0: "6:35.8", t1: "6:38" },
-      { type: "sprite", anim: "Bullets: Star Bullets", frames: [8, 9, 10, 11, 12, 13], fps: 14, loop: true, scale: 0.60, spiral: { cx: 321, cy: 105, r0: 214, r1: 289, turns: 0.10, angle: 3.142 }, a0: 0.05, a1: 0.95, t0: "6:35.8", t1: "6:38" },
-      { type: "sprite", anim: "Bullets: Star Bullets", frames: [8, 9, 10, 11, 12, 13], fps: 14, loop: true, scale: 0.72, spiral: { cx: 321, cy: 105, r0: 256, r1: 331, turns: -0.10, angle: 3.456 }, a0: 0.05, a1: 0.95, t0: "6:35.8", t1: "6:38" },
-      { type: "sprite", anim: "Bullets: Star Bullets", frames: [8, 9, 10, 11, 12, 13], fps: 14, loop: true, scale: 0.48, spiral: { cx: 321, cy: 105, r0: 130, r1: 205, turns: 0.10, angle: 3.770 }, a0: 0.05, a1: 0.95, t0: "6:35.8", t1: "6:38" },
-      { type: "sprite", anim: "Bullets: Star Bullets", frames: [8, 9, 10, 11, 12, 13], fps: 14, loop: true, scale: 0.60, spiral: { cx: 321, cy: 105, r0: 172, r1: 247, turns: -0.10, angle: 4.084 }, a0: 0.05, a1: 0.95, t0: "6:35.8", t1: "6:38" },
-      { type: "sprite", anim: "Bullets: Star Bullets", frames: [8, 9, 10, 11, 12, 13], fps: 14, loop: true, scale: 0.72, spiral: { cx: 321, cy: 105, r0: 214, r1: 289, turns: 0.10, angle: 4.398 }, a0: 0.05, a1: 0.95, t0: "6:35.8", t1: "6:38" },
-      { type: "sprite", anim: "Bullets: Star Bullets", frames: [8, 9, 10, 11, 12, 13], fps: 14, loop: true, scale: 0.48, spiral: { cx: 321, cy: 105, r0: 256, r1: 331, turns: -0.10, angle: 4.712 }, a0: 0.05, a1: 0.95, t0: "6:35.8", t1: "6:38" },
-      { type: "sprite", anim: "Bullets: Star Bullets", frames: [8, 9, 10, 11, 12, 13], fps: 14, loop: true, scale: 0.60, spiral: { cx: 321, cy: 105, r0: 130, r1: 205, turns: 0.10, angle: 5.027 }, a0: 0.05, a1: 0.95, t0: "6:35.8", t1: "6:38" },
-      { type: "sprite", anim: "Bullets: Star Bullets", frames: [8, 9, 10, 11, 12, 13], fps: 14, loop: true, scale: 0.72, spiral: { cx: 321, cy: 105, r0: 172, r1: 247, turns: -0.10, angle: 5.341 }, a0: 0.05, a1: 0.95, t0: "6:35.8", t1: "6:38" },
-      { type: "sprite", anim: "Bullets: Star Bullets", frames: [8, 9, 10, 11, 12, 13], fps: 14, loop: true, scale: 0.48, spiral: { cx: 321, cy: 105, r0: 214, r1: 289, turns: 0.10, angle: 5.655 }, a0: 0.05, a1: 0.95, t0: "6:35.8", t1: "6:38" },
-      { type: "sprite", anim: "Bullets: Star Bullets", frames: [8, 9, 10, 11, 12, 13], fps: 14, loop: true, scale: 0.60, spiral: { cx: 321, cy: 105, r0: 256, r1: 331, turns: -0.10, angle: 5.969 }, a0: 0.05, a1: 0.95, t0: "6:35.8", t1: "6:38" },
+      // Small StarChild sprites scatter out as the streams break apart.
+      ...Array.from({ length: 32 }, (_, i) => {
+        const angle = (Math.PI * 2 * i) / 32;
+        return {
+          type: "sprite", anim: "Bullets: StarChild",
+          frames: [0, 1, 2, 3], fps: 15, loop: true,
+          scale: 0.8 + (i % 3) * 0.22,
+          spiral: {
+            cx: 321, cy: 105,
+            r0: 72 + (i % 5) * 24,
+            r1: 300 + (i % 4) * 22,
+            turns: (i % 2 ? -1 : 1) * 0.12,
+            angle
+          },
+          a0: 0.08, a1: 0.95,
+          t0: "6:35.8", t1: "6:38"
+        };
+      }),
 
-      // The outlined Knight drops in from above and holds at the upper centre.
-      { type: "line", x0: 321, y0: 70, x1: 321, y1: 355, color: "#d8d8e8", width: 5, a0: 0, a1: 0.16, t0: "6:15.7", t1: "6:18.2" },
-      { type: "sprite", anim: "Ch3: Front roar", frames: [0, 1], fps: 4, loop: true, x0: 321, y0: -45, x1: 321, y1: 62, scale: 1.95, a0: 0, a1: 1, t0: "6:15.5", t1: "6:17.8" },
-      { type: "sprite", anim: "Ch3: Front roar", frames: [0, 1], fps: 4, loop: true, x0: 321, y0: 62, scale: 1.95, a0: 1, a1: 1, t0: "6:17.8", t1: "6:38" },
+      // Draw the filled Knight last so the moving bullets pass behind it.
+      { type: "sprite", anim: "Ch3: Front filled", frames: [0], silhouette: "#17131d", x0: 321, y0: -42, x1: 321, y1: 62, scale: 2.35, a0: 0, a1: 1, t0: "6:15.5", t1: "6:17.8" },
+      { type: "sprite", anim: "Ch3: Front filled", frames: [0], silhouette: "#17131d", x0: 321, y0: 62, scale: 2.35, a0: 1, a1: 1, t0: "6:17.8", t1: "6:38" },
 
+      // The diagonal slash ends the phase-change sequence.
       { type: "line", x0: 205, y0: 0, x1: 435, y1: 360, color: "#ed1027", width: 22, a0: 0, a1: 1, t0: "6:38", t1: "6:39.5" },
       { type: "sprite", anim: "Ch3: Front slash", frames: [0, 1, 2, 3, 4, 5], fps: 10, loop: false, tl: true, x0: 230, y0: 0, scale: 1.8, a0: 0, a1: 1, t0: "6:38", t1: "6:39.5" },
 
-      // Return to the battle view at the end of the sequence.
+      // Return to the existing battle-view transition and captions.
       { type: "sprite", anim: "Ch3: Ball Transition", frames: [1], tl: true, x0: 400, y0: 82, t0: "6:39.5", t1: "6:39.9" },
       { type: "sprite", anim: "Ch3: Point", frames: [0], tl: true, x0: 400, y0: 77, bob: [7, 1.7], t0: "6:39.9", t1: "6:57.8" },
       { type: "sprite", anim: "Ch3: Ball Transition", frames: [2], tl: true, x0: 400, y0: 78, t0: "6:57.8", t1: "6:59.2" },
