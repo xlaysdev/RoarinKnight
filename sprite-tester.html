@@ -645,11 +645,6 @@ const CUTSCENES = {
       // The battle image fades away; the heart is left against black for a beat.
       { type: "fill", color: "#000000", a0: 0, a1: 1, t0: "6:13", t1: "6:15.4" },
 
-      // The outlined Knight drops in from above and holds at the upper centre.
-      { type: "line", x0: 321, y0: 70, x1: 321, y1: 355, color: "#d8d8e8", width: 5, a0: 0, a1: 0.16, t0: "6:15.7", t1: "6:18.2" },
-      { type: "sprite", anim: "Ch3: Front roar", frames: [0, 1], fps: 4, loop: true, x0: 321, y0: -45, x1: 321, y1: 62, scale: 1.95, a0: 0, a1: 1, t0: "6:15.5", t1: "6:17.8" },
-      { type: "sprite", anim: "Ch3: Front roar", frames: [0, 1], fps: 4, loop: true, x0: 321, y0: 62, scale: 1.95, a0: 1, a1: 1, t0: "6:17.8", t1: "6:38" },
-
       // The actual Bullet Flow sheet animation forms the coloured, moving backdrop.
       { type: "circle", color: "#8d101b", x0: 321, y0: 105, r0: 30, r1: 285, a0: 0.04, a1: 0.28, t0: "6:18", t1: "6:21.5" },
       { type: "circle", color: "#6b238d", x0: 321, y0: 105, r0: 30, r1: 285, a0: 0.04, a1: 0.3, t0: "6:21.5", t1: "6:26.5" },
@@ -706,6 +701,11 @@ const CUTSCENES = {
       { type: "sprite", anim: "Bullets: Star Bullets", frames: [8, 9, 10, 11, 12, 13], fps: 14, loop: true, scale: 0.72, spiral: { cx: 321, cy: 105, r0: 172, r1: 247, turns: -0.10, angle: 5.341 }, a0: 0.05, a1: 0.95, t0: "6:35.8", t1: "6:38" },
       { type: "sprite", anim: "Bullets: Star Bullets", frames: [8, 9, 10, 11, 12, 13], fps: 14, loop: true, scale: 0.48, spiral: { cx: 321, cy: 105, r0: 214, r1: 289, turns: 0.10, angle: 5.655 }, a0: 0.05, a1: 0.95, t0: "6:35.8", t1: "6:38" },
       { type: "sprite", anim: "Bullets: Star Bullets", frames: [8, 9, 10, 11, 12, 13], fps: 14, loop: true, scale: 0.60, spiral: { cx: 321, cy: 105, r0: 256, r1: 331, turns: -0.10, angle: 5.969 }, a0: 0.05, a1: 0.95, t0: "6:35.8", t1: "6:38" },
+
+      // The outlined Knight drops in from above and holds at the upper centre.
+      { type: "line", x0: 321, y0: 70, x1: 321, y1: 355, color: "#d8d8e8", width: 5, a0: 0, a1: 0.16, t0: "6:15.7", t1: "6:18.2" },
+      { type: "sprite", anim: "Ch3: Front roar", frames: [0, 1], fps: 4, loop: true, x0: 321, y0: -45, x1: 321, y1: 62, scale: 1.95, a0: 0, a1: 1, t0: "6:15.5", t1: "6:17.8" },
+      { type: "sprite", anim: "Ch3: Front roar", frames: [0, 1], fps: 4, loop: true, x0: 321, y0: 62, scale: 1.95, a0: 1, a1: 1, t0: "6:17.8", t1: "6:38" },
 
       { type: "line", x0: 205, y0: 0, x1: 435, y1: 360, color: "#ed1027", width: 22, a0: 0, a1: 1, t0: "6:38", t1: "6:39.5" },
       { type: "sprite", anim: "Ch3: Front slash", frames: [0, 1, 2, 3, 4, 5], fps: 10, loop: false, tl: true, x0: 230, y0: 0, scale: 1.8, a0: 0, a1: 1, t0: "6:38", t1: "6:39.5" },
