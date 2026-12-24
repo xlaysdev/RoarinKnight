@@ -634,6 +634,14 @@ const CUTSCENES = {
     layers: [
       { type: "fill", color: "#0a0612", t0: 0, t1: 52 },
       { type: "sprite", anim: "Ch3: Point", frames: [0], silhouette: "#ffffff", x0: 488, y0: 150, a0: 1, a1: 0.9, t0: "6:08", t1: "6:12.8" },
+      // The glowing white Knight fractures into afterimages that burst away in several directions.
+      { type: "sprite", anim: "Ch3: Point", frames: [0], silhouette: "#ffffff", x0: 321, y0: 117, x1: 321, y1: -34, scale: 1.5, a0: 0.95, a1: 0, t0: "6:12.8", t1: "6:15.5" },
+      { type: "sprite", anim: "Ch3: Point", frames: [0], silhouette: "#ffffff", x0: 321, y0: 117, x1: 515, y1: 8, scale: 1.5, a0: 0.9, a1: 0, t0: "6:12.8", t1: "6:15.5" },
+      { type: "sprite", anim: "Ch3: Point", frames: [0], silhouette: "#ffffff", x0: 321, y0: 117, x1: 515, y1: 235, scale: 1.5, a0: 0.85, a1: 0, t0: "6:12.8", t1: "6:15.5" },
+      { type: "sprite", anim: "Ch3: Point", frames: [0], silhouette: "#ffffff", x0: 321, y0: 117, x1: 127, y1: 235, scale: 1.5, a0: 0.85, a1: 0, t0: "6:12.8", t1: "6:15.5" },
+      { type: "sprite", anim: "Ch3: Point", frames: [0], silhouette: "#ffffff", x0: 321, y0: 117, x1: 127, y1: 8, scale: 1.5, a0: 0.9, a1: 0, t0: "6:12.8", t1: "6:15.5" },
+      // Hard blackout, then the dark Knight descends into the centre.
+      { type: "fill", color: "#000000", a0: 1, a1: 1, t0: "6:15.5", t1: "6:17.2" },
       { type: "caption", who: "", text: "* The Knight's hands glow a strange color...", t0: "6:08", t1: "6:10.5" },
       { type: "fill", color: "#2a0808", a0: 0.5, a1: 0.5, t0: "6:17", t1: "6:18" },
       { type: "fill", color: "#6e0c14", a0: 0.85, a1: 0.85, t0: "6:18", t1: "6:20" },
@@ -649,14 +657,14 @@ const CUTSCENES = {
       { type: "fill", color: "#2a0a5a", a0: 0.9, a1: 0.9, t0: "6:36", t1: "6:37" },
       { type: "fill", color: "#5a1a6a", a0: 0.85, a1: 0.85, t0: "6:37", t1: "6:39" },
       { type: "fill", color: "#12081c", a0: 1, a1: 1, t0: "6:39", t1: "7:00" },
-      { type: "sprite", anim: "Bullets: Star Bullets", frames: [0, 3, 6, 9], fps: 4, loop: true, t0: "6:18", t1: "6:36", x0: 120, y0: 120, scale: 2.5, rot: 0.6, a0: 0.7, a1: 0.7 },
-      { type: "sprite", anim: "Bullets: Star Bullets", frames: [1, 4, 7, 10], fps: 4, loop: true, t0: "6:18", t1: "6:36", x0: 520, y0: 100, scale: 2.5, rot: -0.5, a0: 0.7, a1: 0.7 },
-      { type: "sprite", anim: "Bullets: Star Bullets", frames: [2, 5, 8, 11], fps: 4, loop: true, t0: "6:20", t1: "6:36", x0: 180, y0: 290, scale: 2.5, rot: 0.4, a0: 0.7, a1: 0.7 },
-      { type: "sprite", anim: "Bullets: Star Bullets", frames: [0, 4, 8], fps: 4, loop: true, t0: "6:20", t1: "6:36", x0: 500, y0: 280, scale: 2.5, rot: -0.7, a0: 0.7, a1: 0.7 },
-      { type: "sprite", anim: "Ch3: Flourish", frames: [0], x0: 321, y0: 117, a0: 0.3, a1: 1, t0: "6:16", t1: "6:18" },
+      { type: "sprite", anim: "Bullets: Star Bullets", frames: [0, 3, 6, 9], fps: 8, loop: true, t0: "6:18", t1: "6:36", x0: 120, y0: 120, scale: 2.5, rot: 0.6, spiral: { cx: 321, cy: 117, r0: 285, r1: 24, turns: 1.25, angle: 0 }, a0: 0.7, a1: 0.85 },
+      { type: "sprite", anim: "Bullets: Star Bullets", frames: [1, 4, 7, 10], fps: 8, loop: true, t0: "6:18", t1: "6:36", x0: 520, y0: 100, scale: 2.5, rot: -0.5, spiral: { cx: 321, cy: 117, r0: 285, r1: 24, turns: -1.25, angle: Math.PI * 0.5 }, a0: 0.7, a1: 0.85 },
+      { type: "sprite", anim: "Bullets: Star Bullets", frames: [2, 5, 8, 11], fps: 8, loop: true, t0: "6:20", t1: "6:36", x0: 180, y0: 290, scale: 2.5, rot: 0.4, spiral: { cx: 321, cy: 117, r0: 285, r1: 24, turns: 1.4, angle: Math.PI }, a0: 0.7, a1: 0.85 },
+      { type: "sprite", anim: "Bullets: Star Bullets", frames: [0, 4, 8], fps: 8, loop: true, t0: "6:20", t1: "6:36", x0: 500, y0: 280, scale: 2.5, rot: -0.7, spiral: { cx: 321, cy: 117, r0: 285, r1: 24, turns: -1.4, angle: Math.PI * 1.5 }, a0: 0.7, a1: 0.85 },
+      { type: "sprite", anim: "Ch3: Flourish", frames: [0], x0: 321, y0: -55, x1: 321, y1: 117, a0: 0.15, a1: 1, t0: "6:16", t1: "6:18" },
       { type: "sprite", anim: "Ch3: Flourish", frames: [0], x0: 321, y0: 117, t0: "6:18", t1: "6:27" },
       { type: "sprite", anim: "Ch3: Flourish", frames: [0], x0: 321, y0: 117, a0: 1, a1: 0.15, t0: "6:27", t1: "6:27.9" },
-      { type: "sprite", anim: "Ch3: Front roar", frames: [0, 1], fps: 3, loop: true, x0: 321, y0: 117, t0: "6:27.9", t1: "6:33.5" },
+      { type: "sprite", anim: "Ch3: Front roar", frames: [0, 1], fps: 7, loop: true, x0: 321, y0: 117, t0: "6:27.9", t1: "6:33.5" },
       { type: "sprite", anim: "Ch3: Flourish", frames: [0], x0: 321, y0: 117, t0: "6:33.5", t1: "6:36.7" },
       { type: "line", x0: 210, y0: 0, x1: 433, y1: 360, color: "#e01028", width: 16, a0: 1, a1: 0.7, t0: "6:36.7", t1: "6:39" },
       { type: "sprite", anim: "Ch3: Front slash", frames: [1, 2, 5], fps: 3, tl: true, x0: 231, y0: 3, t0: "6:36.7", t1: "6:38.4" },
@@ -835,6 +843,13 @@ function renderCutscene() {
       if (!frameInSheet(f)) continue;
       const s = L.scale || 1.5, dw = f.w * s, dh = f.h * s;
       let x = lerp(L.x0, L.x1 ?? L.x0, p), y = lerp(L.y0, L.y1 ?? L.y0, p);
+      if (L.spiral) {
+        const q = clamp01(p);
+        const angle = (L.spiral.angle || 0) + (L.spiral.turns || 1) * Math.PI * 2 * q;
+        const radius = lerp(L.spiral.r0 ?? 240, L.spiral.r1 ?? 0, q);
+        x = L.spiral.cx + Math.cos(angle) * radius;
+        y = L.spiral.cy + Math.sin(angle) * radius;
+      }
       if (L.bob) y += L.bob[0] * Math.sin(2 * Math.PI * (t - t0) / L.bob[1]);
       if (L.tl) { x += dw / 2; y += dh / 2; }
       y += VIDEO_Y;
