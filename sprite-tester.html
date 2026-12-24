@@ -54,7 +54,7 @@
   <input id="csSeek" type="range" min="0" max="1000" value="0" style="width:240px">
   <span id="csTime" style="font-family:ui-monospace,Consolas,monospace;min-width:9em"></span>
   <label>Speed <select id="csSpeed"><option value="0.25">0.25x</option><option value="0.5">0.5x</option><option value="1" selected>1x</option><option value="2">2x</option></select></label>
-  <label><input id="csKey" type="checkbox" checked> Key out black</label>
+  <label><input id="csKey" type="checkbox" checked> Transparent sprite background</label>
   <label>Reference video <input id="csVideo" type="file" accept="video/*"></label>
 </div>
 <div id="refLabel" style="display:none;color:#9bd;font-size:12px">Reference video (your file, played in sync with the cutscene)</div>
@@ -327,7 +327,7 @@ $("anchorBottom").addEventListener("change", draw);
 function attachImage(src, label) {
   const im = new Image();
   im.onload = () => {
-    img = im; imgReady = true; keyed = null;
+    img = im; imgReady = true; procCache.clear();
     console.log(`${label}: natural size ${im.naturalWidth} x ${im.naturalHeight}`);
     setStatus(`Loaded ${label}: ${im.naturalWidth} × ${im.naturalHeight}px`);
     boxes = [];
@@ -602,27 +602,30 @@ $("dlAll").addEventListener("click", async () => {
 
 // ---------- cutscenes ----------
 // ===== EDIT CUTSCENE TIMELINES BELOW =====
-// Estimated by eye from the supplied boss-fight video (contact sheets at 1-5 s spacing). NOT frame-accurate and NOT tuned.
-// Which sheet frames are used, where they sit and how long they last are my best matches: adjust freely.
-// Times: a "m:ss" string is a time in the reference video (converted using videoStart); a number is seconds from the cutscene start.
-// Layer types: "fill" {color,a0,a1} | "flash" (same as fill) | "line" {x0,y0,x1,y1,color,width,a0,a1} |
-//   "sprite" {anim,frames?,fps,loop,x0,y0,x1,y1,scale,flip,rot,a0,a1} | "caption" {who,text}
-// Stage is 640x400; layers draw in array order. Only sprites from knight_sheet.png are drawn:
-// Kris, Susie, Ralsei, the battle UI and the Light World are NOT on the sheet, so they are absent here.
+// Frame choices and positions were measured from the reference video (template matching of the sheet frames against
+// video frames, then checked by eye), and dialogue timings come from OCR of the video, all at 0.25 to 0.5 s resolution.
+// What is NOT reproduced: Kris, Susie, Ralsei, the battle UI, the backdrop art and glow/blur/afterimage shaders (they are not on the sheet).
+// Times: a "m:ss" string is a time in the reference video; a number is seconds from the cutscene start.
+// All x/y are in video pixels (640x360); the sprite scale 1.5 is the measured on-screen scale. "tl": x,y is the sprite's top-left, else its centre.
+// Layer types: "fill"/"flash" {color,a0,a1} | "circle" {x0,y0,r0,r1,color,a0,a1} | "line" {x0,y0,x1,y1,color,width,a0,a1}
+//   "sprite" {anim,frames?,fps,loop,x0,y0,x1,y1,scale,tl,silhouette,bob:[amp,periodSec],rot,a0,a1} | "caption" {who,text}
 const CUTSCENES = {
   "Opening: Knight arrives": {
-    videoStart: "0:00", duration: 14,
+    videoStart: "0:00", duration: 14.2,
     layers: [
-      { type: "fill", color: "#050508", t0: 0, t1: 14 },
-      { type: "fill", color: "#d63848", t0: "0:04", t1: "0:09", a0: 0.55, a1: 0.8 },
-      { type: "sprite", anim: "Ch3: Turning", t0: "0:00", t1: "0:02", x0: 520, y0: 130, scale: 1.6, fps: 5 },
-      { type: "sprite", anim: "Ch3: Ball", t0: "0:02", t1: "0:03.4", x0: 500, y0: 90, scale: 2, fps: 7 },
-      { type: "sprite", anim: "Ch3: Fly Transition", t0: "0:03.4", t1: "0:04.6", x0: 520, y0: 120, scale: 1.6, fps: 10 },
-      { type: "sprite", anim: "Ch3: Fly", t0: "0:04.6", t1: "0:09", x0: 560, y0: 150, x1: 520, y1: 140, scale: 2.2, fps: 8, loop: true },
-      { type: "flash", color: "#ffffff", t0: "0:03", t1: "0:03.5", a0: 0.8, a1: 0 },
-      { type: "sprite", anim: "Ch3: Equipping Sword", t0: "0:09", t1: "0:13", x0: 540, y0: 140, scale: 1.5, fps: 3 },
-      { type: "sprite", anim: "Ch3: Point", t0: "0:13", t1: "0:14", x0: 530, y0: 140, scale: 1.5, fps: 6 },
-      { type: "caption", who: "", text: "* The Roaring Knight appeared.", t0: "0:13.4", t1: "0:14" }
+      { type: "fill", color: "#050508", t0: 0, t1: 14.2 },
+      { type: "circle", color: "#4a58b8", x0: 480, y0: 100, r0: 85, r1: 70, a0: 0.85, a1: 0.85, t0: "0:02", t1: "0:02.5" },
+      { type: "circle", color: "#b8bcc4", x0: 500, y0: 100, r0: 58, r1: 58, a0: 0.85, a1: 0.85, t0: "0:02.5", t1: "0:03" },
+      { type: "circle", color: "#d98a8a", x0: 520, y0: 110, r0: 150, r1: 190, a0: 0.9, a1: 0.9, t0: "0:04", t1: "0:04.4" },
+      { type: "fill", color: "#b82a35", a0: 0.45, a1: 0.7, t0: "0:04.4", t1: "0:09" },
+      { type: "sprite", anim: "Ch3: Idle No Sword", frames: [0], tl: true, x0: 411, y0: 74, t0: "0:00", t1: "0:00.5" },
+      { type: "sprite", anim: "Ch3: Roaring", frames: [0], tl: true, x0: 411, y0: 72, t0: "0:00.5", t1: "0:03" },
+      { type: "sprite", anim: "Ch3: Roaring", frames: [0], silhouette: "#ffffff", tl: true, x0: 411, y0: 72, t0: "0:03", t1: "0:04.3" },
+      { type: "sprite", anim: "Ch3: Roaring", frames: [1, 2], loop: true, fps: 2, tl: true, x0: 426, y0: 57, t0: "0:04.3", t1: "0:09" },
+      { type: "sprite", anim: "Ch3: Sword Appear", frames: [2], tl: true, x0: 426, y0: 52, t0: "0:09", t1: "0:10.5" },
+      { type: "sprite", anim: "Ch3: Sword", frames: [0], tl: true, x0: 456, y0: 24, t0: "0:10", t1: "0:12.8" },
+      { type: "sprite", anim: "Ch3: Equipping Sword", frames: [0, 1, 2, 3, 4, 5, 5, 6, 7, 7, 9, 11, 12, 15], fps: 4, tl: true, x0: 426, y0: 30, t0: "0:10.5", t1: "0:14.2" },
+      { type: "caption", who: "", text: "* The Roaring Knight appeared.", t0: "0:13.6", t1: "0:14.2" }
     ]
   },
 
@@ -630,70 +633,140 @@ const CUTSCENES = {
     videoStart: "6:08", duration: 52,
     layers: [
       { type: "fill", color: "#0a0612", t0: 0, t1: 52 },
-      { type: "sprite", anim: "Ch3: Front filled", t0: "6:08", t1: "6:12", x0: 560, y0: 160, scale: 2, a0: 1, a1: 0.6 },
-      { type: "caption", who: "", text: "* The Knight's hands glow a strange color...", t0: "6:08", t1: "6:11" },
-      { type: "fill", color: "#7a0a14", t0: "6:16", t1: "6:18", a0: 0.7, a1: 0.7 },
-      { type: "fill", color: "#4a1a7a", t0: "6:18", t1: "6:20", a0: 0.7, a1: 0.7 },
-      { type: "fill", color: "#10206a", t0: "6:20", t1: "6:24", a0: 0.8, a1: 0.8 },
-      { type: "fill", color: "#150510", t0: "6:24", t1: "6:26", a0: 0.9, a1: 0.9 },
-      { type: "fill", color: "#8a1020", t0: "6:26", t1: "6:30", a0: 0.8, a1: 0.8 },
-      { type: "fill", color: "#4a1a7a", t0: "6:30", t1: "6:32", a0: 0.8, a1: 0.8 },
-      { type: "fill", color: "#10206a", t0: "6:32", t1: "6:34", a0: 0.8, a1: 0.8 },
-      { type: "fill", color: "#8a1a6a", t0: "6:34", t1: "6:37", a0: 0.7, a1: 0.7 },
-      { type: "sprite", anim: "Bullets: Star Bullets", frames: [0, 3, 6, 9], fps: 4, loop: true, t0: "6:16", t1: "6:36", x0: 120, y0: 120, scale: 2.5, rot: 0.6, a0: 0.8, a1: 0.8 },
-      { type: "sprite", anim: "Bullets: Star Bullets", frames: [1, 4, 7, 10], fps: 4, loop: true, t0: "6:16", t1: "6:36", x0: 520, y0: 100, scale: 2.5, rot: -0.5, a0: 0.8, a1: 0.8 },
-      { type: "sprite", anim: "Bullets: Star Bullets", frames: [2, 5, 8, 11], fps: 4, loop: true, t0: "6:18", t1: "6:36", x0: 180, y0: 300, scale: 2.5, rot: 0.4, a0: 0.8, a1: 0.8 },
-      { type: "sprite", anim: "Bullets: Star Bullets", frames: [0, 4, 8], fps: 4, loop: true, t0: "6:18", t1: "6:36", x0: 500, y0: 290, scale: 2.5, rot: -0.7, a0: 0.8, a1: 0.8 },
-      { type: "sprite", anim: "Ch3: Front roar", t0: "6:16", t1: "6:34", x0: 320, y0: 190, scale: 3, fps: 3, loop: true, a0: 0, a1: 1 },
-      { type: "line", x0: 250, y0: 0, x1: 470, y1: 400, color: "#ff1830", width: 14, t0: "6:34.5", t1: "6:37", a0: 1, a1: 0.4 },
-      { type: "sprite", anim: "Ch3: Front slash", t0: "6:35", t1: "6:38", x0: 340, y0: 170, scale: 2.2, fps: 5 },
-      { type: "sprite", anim: "Ch3: Idle Sword", t0: "6:40", t1: "6:56", x0: 540, y0: 160, scale: 1.8 },
-      { type: "caption", who: "", text: "* The enemy suddenly let down its guard!", t0: "6:40", t1: "6:46" },
-      { type: "flash", color: "#ffffff", t0: "6:56", t1: "7:00", a0: 0, a1: 1 }
+      { type: "sprite", anim: "Ch3: Point", frames: [0], silhouette: "#ffffff", x0: 488, y0: 150, a0: 1, a1: 0.9, t0: "6:08", t1: "6:12.8" },
+      { type: "caption", who: "", text: "* The Knight's hands glow a strange color...", t0: "6:08", t1: "6:10.5" },
+      { type: "fill", color: "#2a0808", a0: 0.5, a1: 0.5, t0: "6:17", t1: "6:18" },
+      { type: "fill", color: "#6e0c14", a0: 0.85, a1: 0.85, t0: "6:18", t1: "6:20" },
+      { type: "fill", color: "#4a1a7a", a0: 0.8, a1: 0.8, t0: "6:20", t1: "6:22" },
+      { type: "fill", color: "#10206a", a0: 0.85, a1: 0.85, t0: "6:22", t1: "6:25" },
+      { type: "fill", color: "#3a1a7a", a0: 0.8, a1: 0.8, t0: "6:25", t1: "6:27" },
+      { type: "fill", color: "#0a0408", a0: 0.9, a1: 0.9, t0: "6:27", t1: "6:27.9" },
+      { type: "fill", color: "#7a0a14", a0: 0.85, a1: 0.85, t0: "6:27.9", t1: "6:29.5" },
+      { type: "fill", color: "#7a1020", a0: 0.8, a1: 0.8, t0: "6:29.5", t1: "6:30.9" },
+      { type: "fill", color: "#561a74", a0: 0.85, a1: 0.85, t0: "6:30.9", t1: "6:32" },
+      { type: "fill", color: "#2a1a7a", a0: 0.85, a1: 0.85, t0: "6:32", t1: "6:33" },
+      { type: "fill", color: "#10206a", a0: 0.9, a1: 0.9, t0: "6:33", t1: "6:36" },
+      { type: "fill", color: "#2a0a5a", a0: 0.9, a1: 0.9, t0: "6:36", t1: "6:37" },
+      { type: "fill", color: "#5a1a6a", a0: 0.85, a1: 0.85, t0: "6:37", t1: "6:39" },
+      { type: "fill", color: "#12081c", a0: 1, a1: 1, t0: "6:39", t1: "7:00" },
+      { type: "sprite", anim: "Bullets: Star Bullets", frames: [0, 3, 6, 9], fps: 4, loop: true, t0: "6:18", t1: "6:36", x0: 120, y0: 120, scale: 2.5, rot: 0.6, a0: 0.7, a1: 0.7 },
+      { type: "sprite", anim: "Bullets: Star Bullets", frames: [1, 4, 7, 10], fps: 4, loop: true, t0: "6:18", t1: "6:36", x0: 520, y0: 100, scale: 2.5, rot: -0.5, a0: 0.7, a1: 0.7 },
+      { type: "sprite", anim: "Bullets: Star Bullets", frames: [2, 5, 8, 11], fps: 4, loop: true, t0: "6:20", t1: "6:36", x0: 180, y0: 290, scale: 2.5, rot: 0.4, a0: 0.7, a1: 0.7 },
+      { type: "sprite", anim: "Bullets: Star Bullets", frames: [0, 4, 8], fps: 4, loop: true, t0: "6:20", t1: "6:36", x0: 500, y0: 280, scale: 2.5, rot: -0.7, a0: 0.7, a1: 0.7 },
+      { type: "sprite", anim: "Ch3: Flourish", frames: [0], x0: 321, y0: 117, a0: 0.3, a1: 1, t0: "6:16", t1: "6:18" },
+      { type: "sprite", anim: "Ch3: Flourish", frames: [0], x0: 321, y0: 117, t0: "6:18", t1: "6:27" },
+      { type: "sprite", anim: "Ch3: Flourish", frames: [0], x0: 321, y0: 117, a0: 1, a1: 0.15, t0: "6:27", t1: "6:27.9" },
+      { type: "sprite", anim: "Ch3: Front roar", frames: [0, 1], fps: 3, loop: true, x0: 321, y0: 117, t0: "6:27.9", t1: "6:33.5" },
+      { type: "sprite", anim: "Ch3: Flourish", frames: [0], x0: 321, y0: 117, t0: "6:33.5", t1: "6:36.7" },
+      { type: "line", x0: 210, y0: 0, x1: 433, y1: 360, color: "#e01028", width: 16, a0: 1, a1: 0.7, t0: "6:36.7", t1: "6:39" },
+      { type: "sprite", anim: "Ch3: Front slash", frames: [1, 2, 5], fps: 3, tl: true, x0: 231, y0: 3, t0: "6:36.7", t1: "6:38.4" },
+      { type: "sprite", anim: "Ch3: Ball Transition", frames: [1], tl: true, x0: 400, y0: 82, t0: "6:39.4", t1: "6:39.9" },
+      { type: "sprite", anim: "Ch3: Point", frames: [0], tl: true, x0: 400, y0: 77, bob: [7, 1.7], t0: "6:39.9", t1: "6:57.8" },
+      { type: "sprite", anim: "Ch3: Ball Transition", frames: [2], tl: true, x0: 400, y0: 78, t0: "6:57.8", t1: "6:59.2" },
+      { type: "caption", who: "", text: "* The enemy suddenly let down its guard!", t0: "6:40", t1: "6:47" },
+      { type: "flash", color: "#ffffff", t0: "6:58.6", t1: "7:00", a0: 0, a1: 1 }
     ]
   },
 
   "Aftermath: Susie vs the Knight": {
-    videoStart: "7:00", duration: 178,
+    videoStart: "7:00", duration: 170,
     layers: [
-      { type: "fill", color: "#050508", t0: 0, t1: 178 },
-      { type: "flash", color: "#ffffff", t0: "7:00", t1: "7:03", a0: 1, a1: 0 },
-      { type: "sprite", anim: "Ch3: Static", t0: "7:08", t1: "7:20", x0: 340, y0: 150, scale: 1.6, fps: 8, loop: true },
-      { type: "caption", who: "Susie", text: "* What, don't tell me you've had ENOUGH", t0: "7:14", t1: "7:22" },
-      { type: "fill", color: "#8a8a8a", t0: "7:24", t1: "7:27", a0: 0.6, a1: 0.2 },
-      { type: "sprite", anim: "Ch3: Clash (Feat. Susie)", t0: "7:20", t1: "7:30", x0: 390, y0: 150, scale: 1.2, fps: 6, loop: true },
-      { type: "sprite", anim: "Ch3: Idle Sword", t0: "7:30", t1: "7:35", x0: 430, y0: 110, x1: 520, y1: 100, scale: 1.6 },
-      { type: "sprite", anim: "Ch3: Ball", t0: "7:36", t1: "7:49", x0: 600, y0: 80, scale: 1.2, fps: 6, loop: true },
-      { type: "caption", who: "Susie", text: "* Heheh...", t0: "7:38.5", t1: "7:42" },
-      { type: "caption", who: "Ralsei", text: "* S-Susie!!!", t0: "7:49", t1: "7:52" },
-      { type: "caption", who: "Ralsei", text: "* H... how could you...", t0: "7:53", t1: "7:56" },
-      { type: "sprite", anim: "VFX: QuickSlash", t0: "7:55", t1: "7:59", x0: 330, y0: 150, scale: 0.9, fps: 5 },
-      { type: "sprite", anim: "Ch3: Slash attack", t0: "8:03", t1: "8:08", x0: 390, y0: 130, scale: 1.6, fps: 5 },
-      { type: "sprite", anim: "Ch3: Idle Sword", t0: "8:13", t1: "8:40", x0: 520, y0: 120, scale: 1.6 },
-      { type: "caption", who: "Susie", text: "* No..", t0: "8:30", t1: "8:35" },
-      { type: "sprite", anim: "Ch3: Reach with sword", t0: "8:41", t1: "8:48", x0: 150, y0: 110, scale: 1.4 },
-      { type: "sprite", anim: "Ch4: Throw swords (creating dark fountains)", t0: "8:48", t1: "8:57", x0: 320, y0: 140, scale: 1.4, fps: 4 },
-      { type: "caption", who: "Susie", text: "* Hey, where the hell are you going?!", t0: "9:00", t1: "9:05" },
-      { type: "caption", who: "Ralsei", text: "* That... we would be able to end the battle... here and now...", t0: "9:19", t1: "9:25" },
-      { type: "caption", who: "Ralsei", text: "* It's only beginning, isn't it...?", t0: "9:25", t1: "9:31" },
-      { type: "caption", who: "", text: "* (Her face contorted...)", t0: "9:35", t1: "9:39" },
-      { type: "fill", color: "#000000", t0: "9:50", t1: "9:58", a0: 0, a1: 1 }
+      { type: "fill", color: "#050508", t0: 0, t1: 170 },
+      { type: "flash", color: "#ffffff", a0: 1, a1: 1, t0: "7:00", t1: "7:03.5" },
+      { type: "flash", color: "#ffffff", a0: 0.6, a1: 0, t0: "7:03.5", t1: "7:06" },
+      { type: "sprite", anim: "Ch3: Point", frames: [0], tl: true, x0: 400, y0: 74, t0: "7:04", t1: "7:08.3" },
+      { type: "sprite", anim: "Ch3: Fly Transition", frames: [7], tl: true, x0: 399, y0: 75, t0: "7:08.3", t1: "7:08.9" },
+      { type: "sprite", anim: "Ch3: Static", frames: [1], tl: true, x0: 411, y0: 69, t0: "7:08.9", t1: "7:09.3" },
+      { type: "sprite", anim: "Ch3: Fly Transition", frames: [7], tl: true, x0: 406, y0: 67, t0: "7:09.3", t1: "7:09.8" },
+      { type: "sprite", anim: "Ch4: Ball transition down", frames: [0], tl: true, x0: 456, y0: 80, t0: "7:09.8", t1: "7:10.3" },
+      { type: "sprite", anim: "Ch3: Static", frames: [0, 1, 2], fps: 8, loop: true, tl: true, x0: 402, y0: 62, t0: "7:10.3", t1: "7:21.4" },
+      { type: "sprite", anim: "Ch3: Clash (Feat. Susie)", frames: [0], tl: true, x0: 241, y0: 47, x1: 252, y1: 47, t0: "7:21.5", t1: "7:31.6" },
+      { type: "sprite", anim: "Ch3: Pull back", frames: [1], tl: true, x0: 261, y0: 47, t0: "7:31.8", t1: "7:34" },
+      { type: "sprite", anim: "Ch3: Ball", fps: 5, loop: true, tl: true, x0: 343, y0: 80, x1: 418, y1: 74, t0: "7:34", t1: "7:36" },
+      { type: "sprite", anim: "Ch3: Ball", fps: 5, loop: true, tl: true, x0: 418, y0: 74, t0: "7:36", t1: "7:44.4" },
+      { type: "sprite", anim: "Ch3: Swoon", frames: [0], tl: true, x0: 341, y0: 126, t0: "7:44.5", t1: "7:46.7" },
+      { type: "sprite", anim: "Ch3: Swoon", frames: [0], tl: true, x0: 332, y0: 170, t0: "7:55", t1: "7:57.8" },
+      { type: "sprite", anim: "Ch3: Kris knighting", frames: [1], tl: true, x0: 153, y0: 34, t0: "8:07", t1: "8:10" },
+      { type: "sprite", anim: "Ch3: Kris knighting", frames: [2], tl: true, x0: 153, y0: 34, t0: "8:10", t1: "8:10.5" },
+      { type: "sprite", anim: "Ch3: Kris knighting", frames: [3], tl: true, x0: 153, y0: 34, t0: "8:10.5", t1: "8:11" },
+      { type: "sprite", anim: "Ch3: Kris knighting", frames: [5], tl: true, x0: 153, y0: 34, t0: "8:11", t1: "8:12" },
+      { type: "sprite", anim: "Ch3: Point", frames: [0], tl: true, x0: 400, y0: 74, t0: "8:16", t1: "8:20.4" },
+      { type: "sprite", anim: "Ch3: Idle Sword", frames: [0], tl: true, x0: 415, y0: 66, t0: "8:20.4", t1: "8:21.4" },
+      { type: "sprite", anim: "Ch3: Idle Sword", frames: [0], tl: true, x0: 275, y0: 47, t0: "8:21.4", t1: "8:24.4" },
+      { type: "sprite", anim: "Ch3: Reach with sword", frames: [0], tl: true, x0: 275, y0: 52, t0: "8:24.4", t1: "8:34.8" },
+      { type: "sprite", anim: "Ch3: Look down", frames: [0], tl: true, x0: 275, y0: 55, t0: "8:34.8", t1: "8:38.9" },
+      { type: "sprite", anim: "Ch3: Ball", fps: 5, loop: true, tl: true, x0: 275, y0: 55, t0: "8:38.9", t1: "8:43.3" },
+      { type: "sprite", anim: "Ch3: Ball", fps: 5, loop: true, tl: true, x0: 275, y0: 55, x1: 102, y1: 55, t0: "8:43.3", t1: "8:44.4" },
+      { type: "sprite", anim: "Ch3: Fly Transition", frames: [0, 1, 2, 3], fps: 1.4, tl: true, x0: 92, y0: 45, t0: "8:44.5", t1: "8:47.4" },
+      { type: "sprite", anim: "Ch3: Fly Transition", frames: [4, 5, 6, 7, 8, 9, 10, 11, 12, 13], fps: 10, tl: true, x0: 92, y0: 45, x1: 125, y1: 46, t0: "8:47.4", t1: "8:48.4" },
+      { type: "sprite", anim: "Ch3: Fly", frames: [3, 0], fps: 2, tl: true, x0: 191, y0: 89, x1: 240, y1: 89, t0: "8:48.5", t1: "8:49.5" },
+      { type: "caption", who: "Susie", text: "* We... we actually beat it?", t0: "7:15", t1: "7:16.4" },
+      { type: "caption", who: "Susie", text: "* What, don't tell me you've had ENOUGH already?", t0: "7:16.5", t1: "7:18.4" },
+      { type: "caption", who: "Susie", text: "* C'mon, we were just getting", t0: "7:18.5", t1: "7:20.6" },
+      { type: "caption", who: "Susie", text: "* Heheh...", t0: "7:39.5", t1: "7:42" },
+      { type: "caption", who: "Susie", text: "* Not so tough NOW, are ya?!", t0: "7:42.5", t1: "7:44" },
+      { type: "caption", who: "Ralsei", text: "* S-Susie!!!", t0: "7:49.5", t1: "7:52" },
+      { type: "caption", who: "Ralsei", text: "* No... you... you can't.", t0: "8:33", t1: "8:34.4" },
+      { type: "caption", who: "Ralsei", text: "* You can't... take her...", t0: "8:34.5", t1: "8:38" },
+      { type: "caption", who: "Police", text: "* Hey!! You! Stop!! Police!!", t0: "8:45.5", t1: "8:46" },
+      { type: "caption", who: "Police", text: "* Wh... What the hell is going on here!?", t0: "8:46", t1: "8:47" },
+      { type: "caption", who: "Police", text: "* You've got some explaining to do, punk!!", t0: "8:47", t1: "8:49.5" },
+      { type: "caption", who: "", text: "* Hey, what are you doing!?", t0: "8:50", t1: "8:51.8" },
+      { type: "caption", who: "", text: "* Put me... PUT ME DOWN!!", t0: "8:52", t1: "8:54" },
+      { type: "caption", who: "", text: "* Hey, where the hell are you going?!", t0: "9:02.2", t1: "9:05" },
+      { type: "caption", who: "Ralsei", text: "* Somehow, I thought we... had won... for a moment...", t0: "9:21.5", t1: "9:22.4" },
+      { type: "caption", who: "Ralsei", text: "* That... we would be able to end the battle... here and now...", t0: "9:22.5", t1: "9:25.4" },
+      { type: "caption", who: "Ralsei", text: "* You were so brave... and yet...", t0: "9:25.5", t1: "9:26" },
+      { type: "caption", who: "Ralsei", text: "* In the end... our struggle...", t0: "9:26", t1: "9:27" },
+      { type: "caption", who: "Ralsei", text: "* It's only beginning, isn't it...?", t0: "9:27", t1: "9:28.4" },
+      { type: "caption", who: "Ralsei", text: "* ...Isn't it, Kris...?", t0: "9:28.5", t1: "9:30.4" },
+      { type: "caption", who: "Ralsei", text: "* Kris, I... I'll be fine.", t0: "9:30.5", t1: "9:31" },
+      { type: "caption", who: "Ralsei", text: "* But... if I'm hurt this badly, then Susie must be...", t0: "9:31", t1: "9:32.9" },
+      { type: "caption", who: "Ralsei", text: "* Kris... you'll... make sure she's alright, won't you?", t0: "9:33", t1: "9:37.9" },
+      { type: "caption", who: "", text: "* (It looks like she's having a nightmare.", t0: "9:38", t1: "9:39.4" },
+      { type: "caption", who: "", text: "* (Her face contorted...)", t0: "9:39.5", t1: "9:42" },
+      { type: "fill", color: "#000000", a0: 0, a1: 1, t0: "9:44", t1: "9:50" }
     ]
   }
 };
 // ===== END CUTSCENE TIMELINES =====
 
-let keyed = null;   // copy of the sheet with near-black pixels made transparent (the sheet draws frames on black boxes)
-function getKeyed() {
-  if (keyed || !imgReady) return keyed;
-  const c = document.createElement("canvas"); c.width = img.naturalWidth; c.height = img.naturalHeight;
-  const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(img, 0, 0);
-  const d = x.getImageData(0, 0, c.width, c.height), a = d.data;
-  for (let i = 0; i < a.length; i += 4) if (a[i] < 14 && a[i + 1] < 14 && a[i + 2] < 14) a[i + 3] = 0;
-  x.putImageData(d, 0, 0); keyed = c; return keyed;
-}
+const VIDEO_Y = 20;   // the 640x360 video frame sits 20px down inside the 640x400 stage
 const cs = { key: null, t: 0, playing: true, speed: 1, videoUrl: null };
 const csSel = $("cutscene"), refVideo = $("refVideo");
+const procCache = new Map();
+
+// Frame processed for the stage: the black box background around the sprite (anything connected to the frame edge) becomes
+// transparent, enclosed black stays opaque. With a colour, the whole enclosed shape is filled (white-flash silhouette).
+function getProcessed(f, color) {
+  const key = f.x + "," + f.y + "," + f.w + "," + f.h + "," + (color || "");
+  let c = procCache.get(key);
+  if (c) return c;
+  c = document.createElement("canvas"); c.width = f.w; c.height = f.h;
+  const x = c.getContext("2d", { willReadFrequently: true });
+  x.drawImage(img, f.x, f.y, f.w, f.h, 0, 0, f.w, f.h);
+  const d = x.getImageData(0, 0, f.w, f.h), a = d.data, W = f.w, H = f.h;
+  const dark = i => a[i] < 40 && a[i + 1] < 40 && a[i + 2] < 40;
+  const outside = new Uint8Array(W * H), stack = [];
+  const push = (px, py) => { const p = py * W + px; if (!outside[p] && dark(p * 4)) { outside[p] = 1; stack.push(p); } };
+  for (let i = 0; i < W; i++) { push(i, 0); push(i, H - 1); }
+  for (let j = 0; j < H; j++) { push(0, j); push(W - 1, j); }
+  while (stack.length) {
+    const p = stack.pop(), px = p % W, py = (p - px) / W;
+    if (px > 0) push(px - 1, py); if (px < W - 1) push(px + 1, py);
+    if (py > 0) push(px, py - 1); if (py < H - 1) push(px, py + 1);
+  }
+  let r = 255, g = 255, b = 255;
+  if (color) { const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(color); if (m) { r = parseInt(m[1], 16); g = parseInt(m[2], 16); b = parseInt(m[3], 16); } }
+  for (let p = 0; p < W * H; p++) {
+    const i = p * 4;
+    if (outside[p]) a[i + 3] = 0;
+    else if (color) { a[i] = r; a[i + 1] = g; a[i + 2] = b; a[i + 3] = 255; }
+  }
+  x.putImageData(d, 0, 0);
+  procCache.set(key, c);
+  return c;
+}
 
 function parseClock(v) {
   const m = /^(\d+):(\d+(?:\.\d+)?)$/.exec(v);
@@ -705,6 +778,7 @@ function csTime(v, sc) {
   return Number.isFinite(a) ? a - parseClock(sc.videoStart) : 0;
 }
 function lerp(a, b, p) { return a + (b - a) * p; }
+function clamp01(v) { return Math.max(0, Math.min(1, v)); }
 
 function buildCutsceneDropdown() {
   csSel.innerHTML = "";
@@ -729,45 +803,52 @@ function wrapText(ctx, text, maxW) {
 
 function renderCutscene() {
   const sc = cs.key ? CUTSCENES[cs.key] : null;
+  sctx.globalAlpha = 1;
   sctx.clearRect(0, 0, stage.width, stage.height);
   sctx.imageSmoothingEnabled = false;
   sctx.fillStyle = "#000"; sctx.fillRect(0, 0, stage.width, stage.height);
   if (!sc) { $("info").textContent = "Pick a cutscene"; return; }
-  const t = cs.t, missing = new Set();
+  const t = cs.t, missing = new Set(), clean = $("csKey").checked;
   let captionText = null;
   for (const L of sc.layers) {
     const t0 = csTime(L.t0, sc), t1 = csTime(L.t1, sc);
     if (t < t0 || t > t1) continue;
     const p = t1 > t0 ? (t - t0) / (t1 - t0) : 0;
-    const alpha = lerp(L.a0 ?? 1, L.a1 ?? L.a0 ?? 1, p);
+    const alpha = clamp01(lerp(L.a0 ?? 1, L.a1 ?? L.a0 ?? 1, p));
     if (L.type === "fill" || L.type === "flash") {
-      sctx.globalAlpha = Math.max(0, Math.min(1, alpha));
-      sctx.fillStyle = L.color; sctx.fillRect(0, 0, stage.width, stage.height);
+      sctx.globalAlpha = alpha; sctx.fillStyle = L.color; sctx.fillRect(0, 0, stage.width, stage.height);
+    } else if (L.type === "circle") {
+      sctx.globalAlpha = alpha; sctx.fillStyle = L.color; sctx.beginPath();
+      sctx.arc(L.x0, L.y0 + VIDEO_Y, lerp(L.r0, L.r1, p), 0, Math.PI * 2); sctx.fill();
     } else if (L.type === "line") {
-      sctx.globalAlpha = Math.max(0, Math.min(1, alpha));
-      sctx.strokeStyle = L.color; sctx.lineWidth = L.width || 4;
-      sctx.beginPath(); sctx.moveTo(L.x0, L.y0); sctx.lineTo(L.x1, L.y1); sctx.stroke();
+      sctx.globalAlpha = alpha; sctx.strokeStyle = L.color; sctx.lineWidth = L.width || 4;
+      sctx.beginPath(); sctx.moveTo(L.x0, L.y0 + VIDEO_Y); sctx.lineTo(L.x1, L.y1 + VIDEO_Y); sctx.stroke();
     } else if (L.type === "sprite") {
-      const fr = live[L.anim] || [];
       if (!imgReady) continue;
+      const fr = live[L.anim] || [];
       if (!fr.length) { missing.add(L.anim); continue; }
       const list = L.frames && L.frames.length ? L.frames : fr.map((_, i) => i);
       const steps = Math.floor((t - t0) * (L.fps || 8));
       const pos = L.loop ? steps % list.length : Math.min(steps, list.length - 1);
-      const f = fr[list[pos] % fr.length];
+      const f = fr[list[pos]];
+      if (!f) { missing.add(L.anim + " #" + (list[pos] + 1)); continue; }
       if (!frameInSheet(f)) continue;
-      const s = L.scale || 2, dw = f.w * s, dh = f.h * s;
-      const x = lerp(L.x0, L.x1 ?? L.x0, p), y = lerp(L.y0, L.y1 ?? L.y0, p);
-      sctx.globalAlpha = Math.max(0, Math.min(1, alpha));
-      sctx.save(); sctx.translate(x, y);
+      const s = L.scale || 1.5, dw = f.w * s, dh = f.h * s;
+      let x = lerp(L.x0, L.x1 ?? L.x0, p), y = lerp(L.y0, L.y1 ?? L.y0, p);
+      if (L.bob) y += L.bob[0] * Math.sin(2 * Math.PI * (t - t0) / L.bob[1]);
+      if (L.tl) { x += dw / 2; y += dh / 2; }
+      y += VIDEO_Y;
+      sctx.globalAlpha = alpha;
+      sctx.save(); sctx.translate(Math.round(x), Math.round(y));
       if (L.rot) sctx.rotate(L.rot * (t - t0));
       if (L.flip) sctx.scale(-1, 1);
-      sctx.drawImage($("csKey").checked ? getKeyed() : img, f.x, f.y, f.w, f.h, -dw / 2, -dh / 2, dw, dh);
+      const src = (clean || L.silhouette) ? getProcessed(f, L.silhouette) : null;
+      if (src) sctx.drawImage(src, 0, 0, f.w, f.h, -dw / 2, -dh / 2, dw, dh);
+      else sctx.drawImage(img, f.x, f.y, f.w, f.h, -dw / 2, -dh / 2, dw, dh);
       sctx.restore();
     } else if (L.type === "caption") {
       captionText = { who: L.who, text: L.text.slice(0, Math.max(0, Math.floor((t - t0) * 28))) };
     }
-    sctx.globalAlpha = 1;
   }
   sctx.globalAlpha = 1;
   if (captionText) {
@@ -783,7 +864,7 @@ function renderCutscene() {
   $("csSeek").value = String(Math.round(1000 * t / dur));
   $("info").style.whiteSpace = "pre-line";
   $("info").textContent = `${cs.key}\nvideo time ${fmtClock(parseClock(sc.videoStart) + t)}   speed ${cs.speed}x` +
-    (missing.size ? `\nNo frames set for: ${[...missing].join(", ")}` : "\nTimeline is an estimate, adjust CUTSCENES to tune");
+    (missing.size ? `\nNo frame for: ${[...missing].join(", ")}` : "");
 }
 function fmtClock(s) { const m = Math.floor(s / 60); return m + ":" + (s - m * 60).toFixed(1).padStart(4, "0"); }
 
@@ -822,6 +903,7 @@ $("csSeek").addEventListener("input", () => {
   if (!cs.key) return; cs.t = csDuration() * Number($("csSeek").value) / 1000; syncVideo(true); renderCutscene();
 });
 $("csSpeed").addEventListener("change", () => { cs.speed = Number($("csSpeed").value) || 1; syncVideo(false); });
+$("csKey").addEventListener("change", renderCutscene);
 $("csVideo").addEventListener("change", e => {
   const f = e.target.files && e.target.files[0]; if (!f) return;
   if (cs.videoUrl) URL.revokeObjectURL(cs.videoUrl);
