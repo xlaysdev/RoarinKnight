@@ -633,90 +633,39 @@ const CUTSCENES = {
   "Phase change: twisted heartbeat": {
     videoStart: "6:08", duration: 52,
     layers: [
-      { type: "fill", color: "#000000", t0: 0, t1: 52 },
-
-      // The Knight flashes white, then the copies peel away from the centre.
-      { type: "sprite", anim: "Ch3: Roaring", frames: [0, 1, 2], fps: 8, loop: true, silhouette: "#ffffff", x0: 480, y0: 112, scale: 1.12, a0: 0.95, a1: 0.95, t0: "6:08", t1: "6:13" },
-      ...Array.from({ length: 8 }, (_, i) => {
-        const angle = (Math.PI * 2 * i) / 8;
-        return {
-          type: "sprite", anim: "Ch3: Roaring", frames: [0, 1, 2], fps: 8, loop: true,
-          silhouette: "#ffffff", x0: 480, y0: 112,
-          x1: 480 + Math.cos(angle) * 190, y1: 112 + Math.sin(angle) * 155,
-          scale: 1.12, a0: 0.92, a1: 0,
-          t0: "6:11.25", t1: "6:13.2"
-        };
-      }),
-
-      // Fade to black before the dark, filled Knight drops into the centre.
-      { type: "fill", color: "#000000", a0: 0, a1: 1, t0: "6:13", t1: "6:15.4" },
-      { type: "line", x0: 321, y0: 55, x1: 321, y1: 355, color: "#d8d8e8", width: 4, a0: 0, a1: 0.22, t0: "6:15.5", t1: "6:18.2" },
-
-      // Slow colour pulses behind the Knight.
-      { type: "fill", color: "#8d101b", a0: 0, a1: 0.30, t0: "6:18", t1: "6:21.5" },
-      { type: "fill", color: "#6b238d", a0: 0, a1: 0.30, t0: "6:21.5", t1: "6:26.5" },
-      { type: "fill", color: "#173a9c", a0: 0, a1: 0.30, t0: "6:26.5", t1: "6:31" },
-      { type: "fill", color: "#941526", a0: 0, a1: 0.32, t0: "6:31", t1: "6:34" },
-      { type: "fill", color: "#57207f", a0: 0, a1: 0.32, t0: "6:34", t1: "6:36.5" },
-      { type: "fill", color: "#183b9d", a0: 0, a1: 0.30, t0: "6:36.5", t1: "6:38" },
-
-      // Four dense, counter-flowing spiral bands made from the sheet's actual Star Bullets.
-      ...Array.from({ length: 4 * 18 }, (_, i) => {
-        const lane = Math.floor(i / 18);
-        const n = i % 18;
-        const direction = lane % 2 === 0 ? 1 : -1;
-        const startAngle = (Math.PI * 2 * n) / 18 + lane * 0.42;
-        const startRadius = 95 + lane * 36 + (n % 3) * 13;
-        const endRadius = 355 - lane * 34 - (n % 4) * 12;
-        return {
-          type: "sprite", anim: "Bullets: Star Bullets",
-          frames: Array.from({ length: 19 }, (_, k) => k),
-          fps: 12, loop: true,
-          scale: 0.28 + (n % 4) * 0.055,
-          rot: direction * 0.18,
-          spiral: {
-            cx: 321, cy: 105,
-            r0: startRadius, r1: endRadius,
-            turns: direction * (0.48 + (lane % 2) * 0.12),
-            angle: startAngle
-          },
-          a0: 0.10, a1: 0.92,
-          t0: "6:18", t1: "6:36.4"
-        };
-      }),
-
-      // Small StarChild sprites scatter out as the streams break apart.
-      ...Array.from({ length: 32 }, (_, i) => {
-        const angle = (Math.PI * 2 * i) / 32;
-        return {
-          type: "sprite", anim: "Bullets: StarChild",
-          frames: [0, 1, 2, 3], fps: 15, loop: true,
-          scale: 0.8 + (i % 3) * 0.22,
-          spiral: {
-            cx: 321, cy: 105,
-            r0: 72 + (i % 5) * 24,
-            r1: 300 + (i % 4) * 22,
-            turns: (i % 2 ? -1 : 1) * 0.12,
-            angle
-          },
-          a0: 0.08, a1: 0.95,
-          t0: "6:35.8", t1: "6:38"
-        };
-      }),
-
-      // Draw the filled Knight last so the moving bullets pass behind it.
-      { type: "sprite", anim: "Ch3: Front filled", frames: [0], silhouette: "#17131d", x0: 321, y0: -42, x1: 321, y1: 62, scale: 2.35, a0: 0, a1: 1, t0: "6:15.5", t1: "6:17.8" },
-      { type: "sprite", anim: "Ch3: Front filled", frames: [0], silhouette: "#17131d", x0: 321, y0: 62, scale: 2.35, a0: 1, a1: 1, t0: "6:17.8", t1: "6:38" },
-
-      // The diagonal slash ends the phase-change sequence.
-      { type: "line", x0: 205, y0: 0, x1: 435, y1: 360, color: "#ed1027", width: 22, a0: 0, a1: 1, t0: "6:38", t1: "6:39.5" },
-      { type: "sprite", anim: "Ch3: Front slash", frames: [0, 1, 2, 3, 4, 5], fps: 10, loop: false, tl: true, x0: 230, y0: 0, scale: 1.8, a0: 0, a1: 1, t0: "6:38", t1: "6:39.5" },
-
-      // Return to the existing battle-view transition and captions.
-      { type: "sprite", anim: "Ch3: Ball Transition", frames: [1], tl: true, x0: 400, y0: 82, t0: "6:39.5", t1: "6:39.9" },
+      { type: "fill", color: "#0a0612", t0: 0, t1: 52 },
+      { type: "sprite", anim: "Ch3: Static", frames: [0, 1, 2], fps: 12, loop: true, silhouette: "#ffffff", ghosts: { n: 4, spread: 34, fps: 12, alpha: 0.35 }, x0: 480, y0: 143, t0: "6:08", t1: "6:12.7" },
+      { type: "caption", who: "", text: "* The Knight's hands glow a strange color...", t0: "6:08", t1: "6:10.5" },
+      { type: "fill", color: "#2a0808", a0: 0.5, a1: 0.5, t0: "6:17", t1: "6:18" },
+      { type: "fill", color: "#6e0c14", a0: 0.85, a1: 0.85, t0: "6:18", t1: "6:20" },
+      { type: "fill", color: "#4a1a7a", a0: 0.8, a1: 0.8, t0: "6:20", t1: "6:22" },
+      { type: "fill", color: "#10206a", a0: 0.85, a1: 0.85, t0: "6:22", t1: "6:25" },
+      { type: "fill", color: "#3a1a7a", a0: 0.8, a1: 0.8, t0: "6:25", t1: "6:27" },
+      { type: "fill", color: "#0a0408", a0: 0.9, a1: 0.9, t0: "6:27", t1: "6:27.9" },
+      { type: "fill", color: "#7a0a14", a0: 0.85, a1: 0.85, t0: "6:27.9", t1: "6:29.5" },
+      { type: "fill", color: "#7a1020", a0: 0.8, a1: 0.8, t0: "6:29.5", t1: "6:30.9" },
+      { type: "fill", color: "#561a74", a0: 0.85, a1: 0.85, t0: "6:30.9", t1: "6:32" },
+      { type: "fill", color: "#2a1a7a", a0: 0.85, a1: 0.85, t0: "6:32", t1: "6:33" },
+      { type: "fill", color: "#10206a", a0: 0.9, a1: 0.9, t0: "6:33", t1: "6:36" },
+      { type: "fill", color: "#2a0a5a", a0: 0.9, a1: 0.9, t0: "6:36", t1: "6:37" },
+      { type: "fill", color: "#5a1a6a", a0: 0.85, a1: 0.85, t0: "6:37", t1: "6:39" },
+      { type: "fill", color: "#12081c", a0: 1, a1: 1, t0: "6:39", t1: "7:00" },
+      { type: "sprite", anim: "Ch3: Flourish", frames: [0], x0: 319, y0: 96, x1: 319, y1: 104, a0: 0, a1: 1, t0: "6:15.3", t1: "6:16.3" },
+      { type: "sprite", anim: "Ch3: Flourish", frames: [0], x0: 319, y0: 104, x1: 319, y1: 118, t0: "6:16.3", t1: "6:18.4" },
+      { type: "sprite", anim: "Ch3: Flourish", frames: [0], x0: 319, y0: 118, t0: "6:18.4", t1: "6:27" },
+      { type: "stars", cx: 319, cy: 118, n: 14, rmax: 330, vel: 0.1, swirl: 0.6, spin: 0.15, delay: 0.5, s0: 0.5, s1: 1.3, alpha: 0.6, t0: "6:17.4", t1: "6:22" },
+      { type: "stars", cx: 319, cy: 118, n: 30, rmax: 340, vel: 0.12, arms: 2, swirl: 6, spin: 0.3, delay: 0.06, s0: 0.3, s1: 0.95, alpha: 0.6, t0: "6:22", t1: "6:27" },
+      { type: "stars", cx: 319, cy: 118, n: 8, ring: true, r0: 66, r1: 80, wobble: 4, spin: 0.9, size: 0.6, alpha: 0.7, t0: "6:27.9", t1: "6:29.2" },
+      { type: "stars", cx: 319, cy: 118, n: 14, ring: true, r0: 80, r1: 150, wobble: 6, spin: 0.9, size: 0.55, alpha: 0.65, t0: "6:29.2", t1: "6:31" },
+      { type: "stars", cx: 319, cy: 118, n: 28, rmax: 330, vel: 0.14, arms: 3, swirl: -5, spin: 0.4, delay: 0.05, s0: 0.3, s1: 0.9, alpha: 0.6, t0: "6:31", t1: "6:36.5" },
+      { type: "sprite", anim: "Ch3: Flourish", frames: [0], x0: 321, y0: 117, a0: 1, a1: 0.15, t0: "6:27", t1: "6:27.9" },
+      { type: "sprite", anim: "Ch3: Front roar", frames: [0, 1], fps: 12, loop: true, x0: 321, y0: 117, t0: "6:27.9", t1: "6:33.5" },
+      { type: "sprite", anim: "Ch3: Flourish", frames: [0], x0: 321, y0: 117, t0: "6:33.5", t1: "6:36.7" },
+      { type: "line", x0: 210, y0: 0, x1: 433, y1: 360, color: "#e01028", width: 16, a0: 1, a1: 0.7, t0: "6:36.7", t1: "6:39" },
+      { type: "sprite", anim: "Ch3: Front slash", frames: [1, 2, 5], fps: 3, tl: true, x0: 231, y0: 3, t0: "6:36.7", t1: "6:38.4" },
+      { type: "sprite", anim: "Ch3: Ball Transition", frames: [1], tl: true, x0: 400, y0: 82, t0: "6:39.4", t1: "6:39.9" },
       { type: "sprite", anim: "Ch3: Point", frames: [0], tl: true, x0: 400, y0: 77, bob: [7, 1.7], t0: "6:39.9", t1: "6:57.8" },
       { type: "sprite", anim: "Ch3: Ball Transition", frames: [2], tl: true, x0: 400, y0: 78, t0: "6:57.8", t1: "6:59.2" },
-      { type: "caption", who: "", text: "* The Knight's hands glow a strange color...", t0: "6:08", t1: "6:12.8" },
       { type: "caption", who: "", text: "* The enemy suddenly let down its guard!", t0: "6:40", t1: "6:47" },
       { type: "flash", color: "#ffffff", t0: "6:58.6", t1: "7:00", a0: 0, a1: 1 }
     ]
@@ -833,6 +782,7 @@ function csTime(v, sc) {
 }
 function lerp(a, b, p) { return a + (b - a) * p; }
 function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+function rnd(n) { const v = Math.sin(n * 12.9898 + 78.233) * 43758.5453; return v - Math.floor(v); }
 
 function buildCutsceneDropdown() {
   csSel.innerHTML = "";
@@ -899,14 +849,50 @@ function renderCutscene() {
       if (L.bob) y += L.bob[0] * Math.sin(2 * Math.PI * (t - t0) / L.bob[1]);
       if (L.tl) { x += dw / 2; y += dh / 2; }
       y += VIDEO_Y;
-      sctx.globalAlpha = alpha;
-      sctx.save(); sctx.translate(Math.round(x), Math.round(y));
-      if (L.rot) sctx.rotate(L.rot * (t - t0));
-      if (L.flip) sctx.scale(-1, 1);
       const src = (clean || L.silhouette) ? getProcessed(f, L.silhouette) : null;
-      if (src) sctx.drawImage(src, 0, 0, f.w, f.h, -dw / 2, -dh / 2, dw, dh);
-      else sctx.drawImage(img, f.x, f.y, f.w, f.h, -dw / 2, -dh / 2, dw, dh);
-      sctx.restore();
+      const drawOnce = (ox, oy, al) => {
+        sctx.globalAlpha = al;
+        sctx.save(); sctx.translate(Math.round(x + ox), Math.round(y + oy));
+        if (L.rot) sctx.rotate(L.rot * (t - t0));
+        if (L.flip) sctx.scale(-1, 1);
+        if (src) sctx.drawImage(src, 0, 0, f.w, f.h, -dw / 2, -dh / 2, dw, dh);
+        else sctx.drawImage(img, f.x, f.y, f.w, f.h, -dw / 2, -dh / 2, dw, dh);
+        sctx.restore();
+      };
+      if (L.ghosts) {                       // jittering translucent copies (the white glow-up of the Knight)
+        const step = Math.floor((t - t0) * (L.ghosts.fps || 12));
+        for (let g = 0; g < L.ghosts.n; g++)
+          drawOnce((rnd(step * 7 + g * 3.1) * 2 - 1) * L.ghosts.spread, (rnd(step * 5 + g * 9.7) * 2 - 1) * L.ghosts.spread, alpha * (L.ghosts.alpha ?? 0.4));
+      }
+      drawOnce(0, 0, alpha);
+    } else if (L.type === "stars") {
+      if (!imgReady) continue;
+      const sf = live["Bullets: Star Bullets"] || [];
+      if (!sf.length) { missing.add("Bullets: Star Bullets"); continue; }
+      const u = t - t0, N = L.n || 12, rmax = L.rmax || 300, vel = L.vel || 0.12, delay = L.delay || 0;
+      const list = L.frames || [0, 3, 6, 9];
+      sctx.globalCompositeOperation = "lighter";      // the sheet's black box adds nothing, so stars glow like in the video
+      for (let i = 0; i < N; i++) {
+        const u2 = u - i * delay; if (u2 < 0) continue;
+        let r, th, a = alpha, sz;
+        if (L.ring) {
+          r = lerp(L.r0, L.r1, p) + (L.wobble || 0) * Math.sin(u * 3 + i);
+          th = i * 2 * Math.PI / N + (L.spin || 0) * u;
+          sz = L.size || 1;
+        } else {
+          const ph = (((u2 * vel + (L.arms ? i / N : rnd(i + 1))) % 1) + 1) % 1;
+          r = rmax * (1 - ph) + 18;
+          th = (L.arms ? (i % L.arms) * 2 * Math.PI / L.arms : rnd(i + 7) * 2 * Math.PI) + (L.swirl || 0) * ph + (L.spin || 0) * u;
+          a *= Math.min(1, ph * 6) * Math.min(1, (1 - ph) * 4);
+          sz = (L.s0 ?? 0.5) + (L.s1 ?? 1.2) * (r / rmax);
+        }
+        const fm = sf[list[i % list.length] % sf.length];
+        if (!frameInSheet(fm)) continue;
+        const px = L.cx + r * Math.cos(th), py = L.cy + r * Math.sin(th) + VIDEO_Y, w2 = fm.w * sz, h2 = fm.h * sz;
+        sctx.globalAlpha = clamp01(a);
+        sctx.drawImage(img, fm.x, fm.y, fm.w, fm.h, Math.round(px - w2 / 2), Math.round(py - h2 / 2), w2, h2);
+      }
+      sctx.globalCompositeOperation = "source-over";
     } else if (L.type === "caption") {
       captionText = { who: L.who, text: L.text.slice(0, Math.max(0, Math.floor((t - t0) * 28))) };
     }
