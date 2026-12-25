@@ -53,7 +53,8 @@
   <button id="csStep">+0.5 s</button>
   <input id="csSeek" type="range" min="0" max="1000" value="0" style="width:240px">
   <span id="csTime" style="font-family:ui-monospace,Consolas,monospace;min-width:9em"></span>
-  <label>Speed <select id="csSpeed"><option value="0.25">0.25x</option><option value="0.5">0.5x</option><option value="1" selected>1x</option><option value="2">2x</option></select></label>
+  <label>Speed <select id="csSpeed"><option value="0.25">0.25x</option><option value="0.5">0.5x</option><option value="1" selected>1x</option><option value="2">2x</option><option value="4">4x</option><option value="8">8x</option></select></label>
+  <label><input id="csSkip" type="checkbox"> Skip empty gaps</label>
   <label><input id="csKey" type="checkbox" checked> Transparent sprite background</label>
   <label>Reference video <input id="csVideo" type="file" accept="video/*"></label>
 </div>
@@ -621,7 +622,7 @@ const CUTSCENES = {
       { type: "sprite", anim: "Ch3: Idle No Sword", frames: [0], tl: true, x0: 411, y0: 74, t0: "0:00", t1: "0:00.5" },
       { type: "sprite", anim: "Ch3: Roaring", frames: [0], tl: true, x0: 411, y0: 72, t0: "0:00.5", t1: "0:03" },
       { type: "sprite", anim: "Ch3: Roaring", frames: [0], silhouette: "#ffffff", tl: true, x0: 411, y0: 72, t0: "0:03", t1: "0:04.3" },
-      { type: "sprite", anim: "Ch3: Roaring", frames: [1, 2], loop: true, fps: 2, tl: true, x0: 426, y0: 57, t0: "0:04.3", t1: "0:09" },
+      { type: "sprite", anim: "Ch3: Roaring", frames: [1, 2], loop: true, fps: 12, tl: true, x0: 426, y0: 57, t0: "0:04.3", t1: "0:09" },
       { type: "sprite", anim: "Ch3: Sword Appear", frames: [2], tl: true, x0: 426, y0: 52, t0: "0:09", t1: "0:10.5" },
       { type: "sprite", anim: "Ch3: Sword", frames: [0], tl: true, x0: 456, y0: 24, t0: "0:10", t1: "0:12.8" },
       { type: "sprite", anim: "Ch3: Equipping Sword", frames: [0, 1, 2, 3, 4, 5, 5, 6, 7, 7, 9, 11, 12, 15], fps: 4, tl: true, x0: 426, y0: 30, t0: "0:10.5", t1: "0:14.2" },
@@ -732,11 +733,11 @@ const CUTSCENES = {
       { type: "sprite", anim: "Ch3: Static", frames: [1], tl: true, x0: 411, y0: 69, t0: "7:08.9", t1: "7:09.3" },
       { type: "sprite", anim: "Ch3: Fly Transition", frames: [7], tl: true, x0: 406, y0: 67, t0: "7:09.3", t1: "7:09.8" },
       { type: "sprite", anim: "Ch4: Ball transition down", frames: [0], tl: true, x0: 456, y0: 80, t0: "7:09.8", t1: "7:10.3" },
-      { type: "sprite", anim: "Ch3: Static", frames: [0, 1, 2], fps: 8, loop: true, tl: true, x0: 402, y0: 62, t0: "7:10.3", t1: "7:21.4" },
+      { type: "sprite", anim: "Ch3: Static", frames: [0, 1, 2], fps: 15, loop: true, tl: true, x0: 402, y0: 62, t0: "7:10.3", t1: "7:21.4" },
       { type: "sprite", anim: "Ch3: Clash (Feat. Susie)", frames: [0], tl: true, x0: 241, y0: 47, x1: 252, y1: 47, t0: "7:21.5", t1: "7:31.6" },
       { type: "sprite", anim: "Ch3: Pull back", frames: [1], tl: true, x0: 261, y0: 47, t0: "7:31.8", t1: "7:34" },
-      { type: "sprite", anim: "Ch3: Ball", fps: 5, loop: true, tl: true, x0: 343, y0: 80, x1: 418, y1: 74, t0: "7:34", t1: "7:36" },
-      { type: "sprite", anim: "Ch3: Ball", fps: 5, loop: true, tl: true, x0: 418, y0: 74, t0: "7:36", t1: "7:44.4" },
+      { type: "sprite", anim: "Ch3: Ball", fps: 12, loop: true, tl: true, x0: 343, y0: 80, x1: 418, y1: 74, t0: "7:34", t1: "7:36" },
+      { type: "sprite", anim: "Ch3: Ball", fps: 12, loop: true, tl: true, x0: 418, y0: 74, t0: "7:36", t1: "7:44.4" },
       { type: "sprite", anim: "Ch3: Swoon", frames: [0], tl: true, x0: 341, y0: 126, t0: "7:44.5", t1: "7:46.7" },
       { type: "sprite", anim: "Ch3: Swoon", frames: [0], tl: true, x0: 332, y0: 170, t0: "7:55", t1: "7:57.8" },
       { type: "sprite", anim: "Ch3: Kris knighting", frames: [1], tl: true, x0: 153, y0: 34, t0: "8:07", t1: "8:10" },
@@ -748,8 +749,8 @@ const CUTSCENES = {
       { type: "sprite", anim: "Ch3: Idle Sword", frames: [0], tl: true, x0: 275, y0: 47, t0: "8:21.4", t1: "8:24.4" },
       { type: "sprite", anim: "Ch3: Reach with sword", frames: [0], tl: true, x0: 275, y0: 52, t0: "8:24.4", t1: "8:34.8" },
       { type: "sprite", anim: "Ch3: Look down", frames: [0], tl: true, x0: 275, y0: 55, t0: "8:34.8", t1: "8:38.9" },
-      { type: "sprite", anim: "Ch3: Ball", fps: 5, loop: true, tl: true, x0: 275, y0: 55, t0: "8:38.9", t1: "8:43.3" },
-      { type: "sprite", anim: "Ch3: Ball", fps: 5, loop: true, tl: true, x0: 275, y0: 55, x1: 102, y1: 55, t0: "8:43.3", t1: "8:44.4" },
+      { type: "sprite", anim: "Ch3: Ball", fps: 12, loop: true, tl: true, x0: 275, y0: 55, t0: "8:38.9", t1: "8:43.3" },
+      { type: "sprite", anim: "Ch3: Ball", fps: 12, loop: true, tl: true, x0: 275, y0: 55, x1: 102, y1: 55, t0: "8:43.3", t1: "8:44.4" },
       { type: "sprite", anim: "Ch3: Fly Transition", frames: [0, 1, 2, 3], fps: 1.4, tl: true, x0: 92, y0: 45, t0: "8:44.5", t1: "8:47.4" },
       { type: "sprite", anim: "Ch3: Fly Transition", frames: [4, 5, 6, 7, 8, 9, 10, 11, 12, 13], fps: 10, tl: true, x0: 92, y0: 45, x1: 125, y1: 46, t0: "8:47.4", t1: "8:48.4" },
       { type: "sprite", anim: "Ch3: Fly", frames: [3, 0], fps: 2, tl: true, x0: 191, y0: 89, x1: 240, y1: 89, t0: "8:48.5", t1: "8:49.5" },
@@ -940,9 +941,13 @@ function syncVideo(forceSeek) {
   } catch (e) { console.warn("video sync failed", e); }
 }
 
+function hasContent(t, sc) {
+  return sc.layers.some(L => (L.type === "sprite" || L.type === "caption") && t >= csTime(L.t0, sc) && t <= csTime(L.t1, sc));
+}
 function stepCutscene(dt) {
   if (!cs.key || !cs.playing) return;
-  cs.t += dt * cs.speed;
+  const sc = CUTSCENES[cs.key];
+  cs.t += dt * cs.speed * ($("csSkip").checked && !hasContent(cs.t, sc) ? 8 : 1);
   if (cs.t >= csDuration()) { cs.t = 0; syncVideo(true); }
   syncVideo(false);
 }
