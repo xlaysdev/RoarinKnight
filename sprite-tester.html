@@ -612,9 +612,9 @@ $("dlAll").addEventListener("click", async () => {
 //   "sprite" {anim,frames?,fps,loop,x0,y0,x1,y1,scale,tl,silhouette,bob:[amp,periodSec],rot,a0,a1} | "caption" {who,text}
 const CUTSCENES = {
   "Opening: Knight arrives": {
-    videoStart: "0:00", duration: 14.2,
+    videoStart: "0:00", duration: 14.8,
     layers: [
-      { type: "fill", color: "#050508", t0: 0, t1: 14.2 },
+      { type: "fill", color: "#050508", t0: 0, t1: 14.8 },
       { type: "circle", color: "#4a58b8", x0: 480, y0: 100, r0: 85, r1: 70, a0: 0.85, a1: 0.85, t0: "0:02", t1: "0:02.5" },
       { type: "circle", color: "#b8bcc4", x0: 500, y0: 100, r0: 58, r1: 58, a0: 0.85, a1: 0.85, t0: "0:02.5", t1: "0:03" },
       { type: "circle", color: "#d98a8a", x0: 520, y0: 110, r0: 150, r1: 190, a0: 0.9, a1: 0.9, t0: "0:04", t1: "0:04.4" },
@@ -624,9 +624,18 @@ const CUTSCENES = {
       { type: "sprite", anim: "Ch3: Roaring", frames: [0], silhouette: "#ffffff", tl: true, x0: 411, y0: 72, t0: "0:03", t1: "0:04.3" },
       { type: "sprite", anim: "Ch3: Roaring", frames: [1, 2], loop: true, fps: 12, tl: true, x0: 426, y0: 57, t0: "0:04.3", t1: "0:09" },
       { type: "sprite", anim: "Ch3: Sword Appear", frames: [2], tl: true, x0: 426, y0: 52, t0: "0:09", t1: "0:10.5" },
-      { type: "sprite", anim: "Ch3: Equipping Sword", frames: [0, 1, 2, 3, 4, 5, 5, 6, 7, 7, 9, 11, 12, 15], fps: 4, tl: true, x0: 426, y0: 30, t0: "0:10.5", t1: "0:14.2" },
-      { type: "sprite", anim: "Ch3: Sword", frames: [0], scale: 1.8, tl: true, x0: 456, y0: -4, t0: "0:09.5", t1: "0:13.0" },
-      { type: "caption", who: "", text: "* The Roaring Knight appeared.", t0: "0:13.6", t1: "0:14.2" }
+      { type: "sprite", anim: "Ch3: Equipping Sword", frames: [0, 1, 2, 3, 4, 5, 6, 7], fps: 4, tl: true, x0: 426, y0: 30, t0: "0:10.4", t1: "0:12.6" },
+      { type: "sprite", anim: "Ch3: Equipping Sword", frames: [9, 10, 11, 12], fps: 12, tl: true, x0: 426, y0: 30, t0: "0:12.6", t1: "0:12.86" },
+      { type: "sprite", anim: "Ch3: Equipping Sword", frames: [8], tl: true, x0: 426, y0: 30, t0: "0:12.86", t1: "0:12.97" },
+      { type: "sprite", anim: "Ch3: Equipping Sword", frames: [14, 14, 15], fps: 4, tl: true, x0: 426, y0: 30, t0: "0:12.97", t1: "0:13.6" },
+      { type: "sprite", anim: "Ch3: Equipping Sword", frames: [16], tl: true, x0: 426, y0: 30, t0: "0:13.6", t1: "0:14.0" },
+      { type: "sprite", anim: "Ch3: Equipping Sword", frames: [17], tl: true, x0: 426, y0: 30, t0: "0:14.0", t1: "0:14.4" },
+      { type: "sprite", anim: "Ch3: Equipping Sword", frames: [18], tl: true, x0: 426, y0: 30, t0: "0:14.4", t1: "0:14.8" },
+      { type: "sprite", anim: "Ch3: Sword", frames: [0], scale: 1.5, tl: true, x0: 457, y0: 22, a0: 0, a1: 1, t0: "0:10.0", t1: "0:10.8" },
+      { type: "sprite", anim: "Ch3: Sword", frames: [0], scale: 1.5, tl: true, x0: 457, y0: 22, t0: "0:10.8", t1: "0:12.6" },
+      { type: "line", x0: 448, y0: 113, x1: 474, y1: 113, color: "#ffffff", width: 3, a0: 0, a1: 1, t0: "0:10.0", t1: "0:10.8" },
+      { type: "line", x0: 448, y0: 113, x1: 474, y1: 113, color: "#ffffff", width: 3, a0: 1, a1: 1, t0: "0:10.8", t1: "0:12.6" },
+      { type: "caption", who: "", text: "* The Roaring Knight appeared.", t0: "0:13.6", t1: "0:14.8" }
     ]
   },
 
